@@ -1,0 +1,14 @@
+{
+    "hashtag": "tourism",
+    "hashtag_metadata": {
+        "id": "17843913724009396",
+        "name": "tourism",
+        "media_count": 54180667,
+        "profile_pic_url": null
+    },
+    "medias_length": 570,
+    "next_cursor": "WyI2NmUxNzA2YzhjMDc0NmI4YmFlODIxNWNjNGUyMmM2NyIsIFtdXQ==",
+    "scraping_date": "2025-06-05 10:38:05",
+    "status": "completed",
+    "continued_from": "results/tourism_instagram_hashtag_metadata_2025-06-05-10-16-51.json"
+}

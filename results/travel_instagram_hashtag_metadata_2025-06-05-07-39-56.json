@@ -1,0 +1,14 @@
+{
+    "hashtag": "travel",
+    "hashtag_metadata": {
+        "id": "17843819167049166",
+        "name": "travel",
+        "media_count": 776764731,
+        "profile_pic_url": null
+    },
+    "medias_length": 1108,
+    "next_cursor": "WyJkY2M0ZGM5NzZiYWU0Y2UwYmRkODQ5N2FiYzM2MzAzOCIsIFszNjQ3ODA4MTMzMzY4OTAzOTM0XV0=",
+    "scraping_date": "2025-06-05 07:49:50",
+    "status": "completed",
+    "continued_from": "results/travel_instagram_hashtag_metadata_2025-06-04-17-12-54.json"
+}

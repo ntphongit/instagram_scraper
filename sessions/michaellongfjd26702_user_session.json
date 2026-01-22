@@ -1,0 +1,37 @@
+{
+    "uuids": {
+        "phone_id": "e87b0490-513c-4a7a-9058-d638fa58a0c0",
+        "uuid": "6e649105-7acc-4cd9-9410-430a3ed96b73",
+        "client_session_id": "f3504b66-df5b-4304-bcf9-74f43ff66ed5",
+        "advertising_id": "f6b2553e-96ec-4e6e-90e6-db2c8c78faf6",
+        "android_device_id": "android-5affafc6cdb05348",
+        "request_id": "fef6644a-623b-49ce-aae4-e1c4d751ea51",
+        "tray_session_id": "419149dc-1b67-46bf-ab74-50b48eba3734"
+    },
+    "mid": "aD8EOwABAAFmdZWq11WSb7DT3VbY",
+    "ig_u_rur": null,
+    "ig_www_claim": null,
+    "authorization_data": {
+        "ds_user_id": "73818827439",
+        "sessionid": "73818827439%3A4lMlC8MGv5aa0n%3A20%3AAYdNJWxCclrmh4bHnbIlVa6Q2zQk7NLe6rxH9EQ-Mw"
+    },
+    "cookies": {},
+    "last_login": 1748960423.697664,
+    "device_settings": {
+        "app_version": "269.0.0.18.75",
+        "android_version": 26,
+        "android_release": "8.0.0",
+        "dpi": "480dpi",
+        "resolution": "1080x1920",
+        "manufacturer": "OnePlus",
+        "device": "devitron",
+        "model": "6T Dev",
+        "cpu": "qcom",
+        "version_code": "314665256"
+    },
+    "user_agent": "Instagram 269.0.0.18.75 Android (26/8.0.0; 480dpi; 1080x1920; OnePlus; 6T Dev; devitron; qcom; en_US; 314665256)",
+    "country": "US",
+    "country_code": 1,
+    "locale": "en_US",
+    "timezone_offset": -14400
+}
