@@ -1,0 +1,68 @@
+# Instagram Scraper - Project Overview & PDR
+
+## Project Summary
+
+Instagram Scraper is a Python-based tool for collecting and analyzing Instagram user posts data with secure credential management and comprehensive data export capabilities.
+
+**Status:** Phase 1 - Core Infrastructure Complete
+
+## Product Development Requirements
+
+### Functional Requirements
+
+#### Phase 1 (Complete)
+- **Environment-Based Configuration**: Load Instagram credentials and settings from .env file
+- **Credential Validation**: Validate required credentials before attempting authentication
+- **User Post Scraping**: Scrape posts from target Instagram accounts
+- **Data Export**: Save scraped media and metadata to files
+- **Hashtag Extraction**: Parse and extract hashtags from post captions
+- **2FA Support**: Support 2FA authentication for Instagram accounts
+
+### Non-Functional Requirements
+
+- **Security**: Environment variables for credential storage (no hardcoding)
+- **Error Handling**: Graceful error handling for authentication failures
+- **Logging**: Comprehensive logging for debugging and monitoring
+- **Rate Limiting**: Respect Instagram rate limits (300-400 posts recommended)
+
+## Architecture Overview
+
+```
+scrape_user_posts.py (Entry point)
+  ├── Environment Configuration (.env)
+  ├── Credential Validation
+  ├── Instagram Authentication (utils.instagram_login)
+  ├── Post Collection
+  ├── Hashtag Extraction
+  └── Data Export
+```
+
+## Key Dependencies
+
+- `instagrapi`: Instagram API client
+- `python-dotenv`: Environment variable management
+- `tqdm`: Progress bar tracking
+
+## Phase Progress
+
+| Phase | Status | Completion |
+|-------|--------|------------|
+| 1 - Core Infrastructure | Complete | 100% |
+| 2 - Advanced Features | Planned | 0% |
+| 3 - Analysis & Reporting | Planned | 0% |
+
+## Configuration
+
+See `.env.example` for required environment variables:
+- `INSTAGRAM_USERNAME`
+- `INSTAGRAM_PASSWORD`
+- `INSTAGRAM_2FA_SECRET` (optional)
+- `TARGET_USERNAME` (default: "instagram")
+- `MAX_POSTS` (default: 300)
+
+## Security Considerations
+
+1. Credentials stored in `.env` (not in version control)
+2. Validation checks before authentication attempt
+3. 2FA support for additional account security
+4. Error messages don't expose sensitive information

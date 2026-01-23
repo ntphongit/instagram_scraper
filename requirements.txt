@@ -1,1 +1,3 @@
 tqdm
+instagrapi
+python-dotenv
