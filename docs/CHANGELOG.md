@@ -4,6 +4,27 @@ All notable changes to the Instagram Scraper project are documented here.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-01-23 (Phase 4: Configurable Delay Times)
+
+### Added - Configurable Delay Configuration
+- **DELAY_MIN & DELAY_MAX Environment Variables**: Configurable random delay ranges
+  - `DELAY_MIN`: Minimum delay between requests (default: 30 seconds)
+  - `DELAY_MAX`: Maximum delay between requests (default: 60 seconds)
+  - Random.uniform() selection for each request interval
+  - Conservative defaults recommended: 30-60 seconds to minimize detection risk
+
+#### Configuration Validation
+- Range validation: DELAY_MIN must be >= 1 second
+- Max safety cap: DELAY_MAX capped at 300 seconds
+- Order validation: Automatic swap if DELAY_MIN > DELAY_MAX
+- Graceful fallback: Defaults (30, 60) on parsing errors
+
+#### Benefits
+- Improved flexibility for different scraping scenarios
+- Reduced detection risk with conservative defaults
+- Better control over rate limiting strategy
+- Backward compatible with existing configurations
+
 ## [2.0.0] - 2026-01-23 (Phase 4: Production Ready & Fully Tested)
 
 ### Status: PROJECT COMPLETE

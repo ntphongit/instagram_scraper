@@ -4,7 +4,7 @@
 
 Instagram Scraper is a Python-based Instagram data collection tool with secure configuration management and comprehensive data export functionality.
 
-**Latest Update**: Jan 23, 2026 (Phase 2: Data Management - 30% Complete)
+**Latest Update**: Jan 23, 2026 (Phase 4: Configurable Delay Times - Complete)
 - 36 tests passed
 - Code review: 8.5/10
 
@@ -59,12 +59,16 @@ if not username or not password:
 target_username = os.getenv('TARGET_USERNAME', 'instagram')
 max_posts = int(os.getenv('MAX_POSTS', '300'))
 
-# 4. Resume Support
+# 4. Delay Configuration (Phase 4: Configurable)
+delay_min = float(os.getenv('DELAY_MIN', '30'))
+delay_max = float(os.getenv('DELAY_MAX', '60'))
+
+# 5. Resume Support
 is_continue_from_last_file = False
 last_data_file = None
 last_metadata_file = None
 
-# 5. Logging Setup
+# 6. Logging Setup
 logger = logging.getLogger()
 ```
 
@@ -76,6 +80,8 @@ logger = logging.getLogger()
 | `INSTAGRAM_2FA_SECRET` | Empty | 2FA recovery key |
 | `TARGET_USERNAME` | instagram | Account to scrape |
 | `MAX_POSTS` | 300 | Rate limit |
+| `DELAY_MIN` | 30 | Minimum delay between requests (seconds) |
+| `DELAY_MAX` | 60 | Maximum delay between requests (seconds) |
 
 **Dependencies**: dotenv, instagrapi, utils, logging, json
 
@@ -179,6 +185,12 @@ INSTAGRAM_2FA_SECRET=your_2fa_secret_or_leave_empty
 # Target Configuration
 TARGET_USERNAME=instagram
 MAX_POSTS=300
+
+# Scraping Delay Configuration (seconds)
+# Random delay between chunk requests to avoid detection
+# Recommended: 30-60 seconds (conservative to minimize challenge risk)
+DELAY_MIN=30
+DELAY_MAX=60
 ```
 
 ## Data Export Formats

@@ -70,6 +70,8 @@ INSTAGRAM_PASSWORD=<account_password>
 INSTAGRAM_2FA_SECRET=<2fa_secret_or_empty>
 TARGET_USERNAME=<target_account>
 MAX_POSTS=<number>
+DELAY_MIN=<minimum_delay_seconds>
+DELAY_MAX=<maximum_delay_seconds>
 ```
 
 ## Code Quality Guidelines

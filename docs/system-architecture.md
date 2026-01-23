@@ -53,6 +53,11 @@ Output Files (JSON)
 - `python-dotenv` library
 - Validation logic in `scrape_user_posts.py`
 
+**Configuration Elements**:
+- Authentication: INSTAGRAM_USERNAME, INSTAGRAM_PASSWORD, INSTAGRAM_2FA_SECRET
+- Targeting: TARGET_USERNAME, MAX_POSTS
+- Rate Limiting: DELAY_MIN, DELAY_MAX (configurable random delays)
+
 **Security**:
 - Credentials never hardcoded
 - `.env` excluded from git
@@ -89,12 +94,14 @@ Authenticated Client
 - Post iteration loop
 - Media metadata extraction
 - Hashtag parsing
-- Rate limiting
+- Configurable rate limiting
 
-**Rate Limiting**:
+**Rate Limiting** (Phase 4: Configurable):
 - Default max 300-400 posts per session
-- Random delays between requests
+- Configurable random delays: DELAY_MIN to DELAY_MAX seconds
+- Default: 30-60 seconds between requests
 - Respects Instagram API limits
+- Prevents temporary blocks and detection challenges
 
 ### 4. Data Export System
 **Responsibility**: Persist collected data to files
