@@ -158,19 +158,73 @@ Load .env & Validate
        End
 ```
 
-## Error Handling Strategy
+## Error Handling Strategy (Phase 3 Enhanced)
 
-### Authentication Errors
-- `LoginRequired`: Credentials invalid
-- `ChallengeRequired`: 2FA or detection challenge
-- `PrivateError`: Target account is private
-- `UserNotFound`: Target user doesn't exist
+### Exception Types (5 Total)
+1. **LoginRequired**: Invalid credentials
+   - User provides wrong username/password
+   - Action: Prompt for credential verification
+2. **ChallengeRequired**: 2FA or detection challenge
+   - Instagram detects suspicious activity or requires 2FA
+   - Action: Use INSTAGRAM_2FA_SECRET or exit gracefully
+3. **PrivateError**: Target account is private
+   - Target user account is private
+   - Action: Skip with informative message
+4. **UserNotFound**: Target user doesn't exist
+   - Target username invalid or deleted
+   - Action: Verify username and retry
+5. **ClientError**: API communication errors
+   - Network issues, service unavailable, rate limits
+   - Action: Implement exponential backoff + retry
 
-### Handling
+### Exponential Backoff Retry Mechanism
+**Rate Limit Handling**:
+- Detects HTTP 429 (Too Many Requests) responses
+- Automatic retry with exponential backoff
+- Formula: `wait_time = (2 ^ retry_count) * 30 seconds`
+
+**Retry Progression**:
+- Attempt 1: Wait 60 seconds (2^1 * 30)
+- Attempt 2: Wait 120 seconds (2^2 * 30)
+- Attempt 3: Wait 240 seconds (2^3 * 30)
+- Max retries: 3 attempts total
+
+**Benefits**:
+- Prevents temporary IP blocks
+- Handles brief service outages
+- Provides user feedback on retry status
+- Optional jitter for distributed loads
+
+### Resume Capability (Session Recovery)
+**Cursor Persistence**:
+- Stores next_cursor in metadata JSON
+- Recovers on session restart
+- Prevents duplicate processing
+
+**Automatic Recovery Flow**:
+```
+Session interrupted (KeyboardInterrupt)
+    |
+    v
+Save current state (medias + cursor)
+    |
+    v
+User restarts session
+    |
+    v
+Load last cursor from metadata
+    |
+    v
+Resume from last successful position
+```
+
+### Error Handling Flow
 1. Catch specific exceptions
-2. Log error details (without exposing credentials)
-3. Provide user-friendly error message
-4. Exit with appropriate status code
+2. Determine if retryable (ClientError) or terminal
+3. For retryable: Apply exponential backoff
+4. For terminal: Log details (no credential exposure)
+5. Provide user-friendly error message
+6. Exit with appropriate status code
 
 ## Security Architecture
 
@@ -193,16 +247,19 @@ Load .env & Validate
 
 ## Scalability Considerations
 
-### Current Limitations
-- Single-threaded execution
+### Current Capabilities (Phase 3)
+- Single-threaded execution with retry resilience
 - Per-session credential storage
-- In-memory data processing
+- In-memory data processing with cursor tracking
+- Session persistence/resumption via cursor state
+- Graceful handling of interruptions
+- Rate limit recovery via exponential backoff
 
 ### Future Scaling
-- Session persistence/resumption
 - Parallel account handling
 - Database backend for results
-- Distributed scraping
+- Distributed scraping with centralized state
+- Multi-region deployment with load balancing
 
 ## Dependencies Map
 

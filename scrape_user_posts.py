@@ -61,12 +61,31 @@ def get_user_medias_paginated(client, user_id, max_posts, initial_cursor=None):
 
     try:
         while len(medias) < max_posts:
-            # Fetch chunk
-            chunk_medias, next_cursor = client.user_medias_paginated(
-                user_id,
-                amount=max_posts_per_chunk,
-                end_cursor=next_cursor
-            )
+            # Fetch chunk with exponential backoff for rate limits
+            retry_count = 0
+            max_retries = 3
+            chunk_medias = None
+
+            while retry_count < max_retries:
+                try:
+                    chunk_medias, next_cursor = client.user_medias_paginated(
+                        user_id,
+                        amount=max_posts_per_chunk,
+                        end_cursor=next_cursor
+                    )
+                    break  # Success
+                except ClientError as e:
+                    retry_count += 1
+                    if "429" in str(e) or "rate" in str(e).lower():
+                        wait_time = (2 ** retry_count) * 30  # 60s, 120s, 240s
+                        print(f"Rate limited. Waiting {wait_time}s (attempt {retry_count}/{max_retries})")
+                        time.sleep(wait_time)
+                    else:
+                        raise  # Re-raise non-rate-limit errors
+
+            if retry_count >= max_retries:
+                print("Max retries reached, returning collected data")
+                return medias, next_cursor
 
             if not chunk_medias:
                 print("No more media available")
@@ -147,6 +166,14 @@ def save_current_data(medias, user_info, next_cursor, target_username, data_file
 
 
 try:
+    # Initialize variables to avoid NameError in exception handlers
+    medias = []
+    combined_medias = []
+    user_info = None
+    next_cursor = None
+    data_file = None
+    metadata_file = None
+
     # Login
     insta_client = instagram_login(username, password, secret_key_2fa=secret_key_2fa)
 
@@ -154,50 +181,149 @@ try:
         print("Login failed")
         sys.exit(1)
 
-    print(f"\n=== Scraping posts from @{target_username} ===\n")
+    # Ensure results directory exists
+    os.makedirs("results", exist_ok=True)
 
-    # Get user ID from username
-    try:
-        user_id = insta_client.user_id_from_username(target_username)
-        print(f"User ID: {user_id}")
-    except Exception as e:
-        print(f"Error: Could not find user @{target_username}: {e}")
-        sys.exit(1)
+    # === RESUME FROM LAST FILE ===
+    if is_continue_from_last_file and last_metadata_file:
+        try:
+            with open(last_metadata_file, 'r', encoding='utf-8') as f:
+                prev_metadata = json.load(f)
 
-    # Get user info
-    user_info = insta_client.user_info(user_id)
-    print(f"Followers: {user_info.follower_count}")
-    print(f"Posts: {user_info.media_count}")
-    print(f"Bio: {user_info.biography[:100]}..." if user_info.biography else "No bio")
-    print("-" * 40)
+            target_username = prev_metadata.get("username")
+            resume_cursor = prev_metadata.get("next_cursor")
+            user_id = prev_metadata.get("user_id")
 
-    # Generate output filenames
-    current_date = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
-    os.makedirs("results", exist_ok=True)  # Ensure results directory exists
-    data_file = f"results/{target_username}_user_posts_{current_date}.json"
-    metadata_file = f"results/{target_username}_user_metadata_{current_date}.json"
+            if not target_username or not user_id:
+                print(f"Error: Invalid metadata in {last_metadata_file}")
+                sys.exit(1)
 
-    # Scrape posts
-    medias, next_cursor = get_user_medias_paginated(
-        client=insta_client,
-        user_id=user_id,
-        max_posts=max_posts,
-        initial_cursor=None
-    )
+            print(f"\n=== Resuming scrape for @{target_username} ===")
+            print(f"Resume cursor: {resume_cursor[:50]}..." if resume_cursor else "No cursor")
 
-    # Save results
-    save_current_data(medias, user_info, next_cursor, target_username, data_file, metadata_file, status="completed")
+            # Load existing data
+            with open(last_data_file, 'r', encoding='utf-8') as f:
+                existing_medias = json.load(f)
+            print(f"Loaded {len(existing_medias)} existing posts")
 
-    print(f"\nDone! Scraped {len(medias)} posts from @{target_username}")
+            # Get user info
+            user_info = insta_client.user_info(user_id)
+
+            # Generate new output files
+            current_date = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
+            data_file = f"results/{target_username}_user_posts_{current_date}.json"
+            metadata_file = f"results/{target_username}_user_metadata_{current_date}.json"
+
+            # Continue scraping
+            new_medias, next_cursor = get_user_medias_paginated(
+                client=insta_client,
+                user_id=user_id,
+                max_posts=max_posts,
+                initial_cursor=resume_cursor
+            )
+
+            # Merge and dedupe
+            existing_ids = {m.get("pk") for m in existing_medias}
+            unique_new = [m for m in new_medias if m.get("pk") not in existing_ids]
+            combined_medias = existing_medias + unique_new
+
+            print(f"\nNew posts: {len(new_medias)}, Unique: {len(unique_new)}")
+            print(f"Total: {len(combined_medias)}")
+
+            save_current_data(
+                combined_medias, user_info, next_cursor, target_username,
+                data_file, metadata_file, status="completed"
+            )
+
+            print(f"\nDone! Total {len(combined_medias)} posts from @{target_username}")
+
+        except FileNotFoundError:
+            print(f"Error: File not found - {last_metadata_file}")
+            sys.exit(1)
+        except json.JSONDecodeError:
+            print(f"Error: Invalid JSON in {last_metadata_file}")
+            sys.exit(1)
+
+    else:
+        # === FRESH SCRAPE ===
+        print(f"\n=== Scraping posts from @{target_username} ===\n")
+
+        # Check if user exists and is public
+        try:
+            user_id = insta_client.user_id_from_username(target_username)
+            user_info = insta_client.user_info(user_id)
+
+            if user_info.is_private:
+                print(f"Error: @{target_username} is a private account")
+                sys.exit(1)
+
+            print(f"User ID: {user_id}")
+            print(f"Followers: {user_info.follower_count}")
+            print(f"Posts: {user_info.media_count}")
+            print("-" * 40)
+
+        except UserNotFound:
+            print(f"Error: User @{target_username} not found")
+            sys.exit(1)
+
+        # Generate output files
+        current_date = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
+        data_file = f"results/{target_username}_user_posts_{current_date}.json"
+        metadata_file = f"results/{target_username}_user_metadata_{current_date}.json"
+
+        # Scrape
+        medias, next_cursor = get_user_medias_paginated(
+            client=insta_client,
+            user_id=user_id,
+            max_posts=max_posts,
+            initial_cursor=None
+        )
+
+        save_current_data(
+            medias, user_info, next_cursor, target_username,
+            data_file, metadata_file, status="completed"
+        )
+
+        print(f"\nDone! Scraped {len(medias)} posts from @{target_username}")
+
+except ChallengeRequired:
+    print("\n[CHALLENGE] Instagram requires verification!")
+    print("Recommendations:")
+    print("  1. Log into Instagram on your phone")
+    print("  2. Complete any verification prompts")
+    print("  3. Wait 1-2 hours before retrying")
+    print("  4. Reduce max_posts to 300 or lower")
+    if 'medias' in locals() or 'combined_medias' in locals():
+        data = combined_medias if 'combined_medias' in locals() else medias
+        if user_info and data_file:
+            save_current_data(data, user_info, next_cursor, target_username, data_file, metadata_file, status="challenge_required")
+    sys.exit(1)
+
+except LoginRequired:
+    print("\n[LOGIN] Session expired or invalid!")
+    print("Try deleting session file and re-running")
+    if 'medias' in locals() or 'combined_medias' in locals():
+        data = combined_medias if 'combined_medias' in locals() else medias
+        if user_info and data_file:
+            save_current_data(data, user_info, next_cursor, target_username, data_file, metadata_file, status="login_required")
+    sys.exit(1)
+
+except PrivateError:
+    print(f"\n[PRIVATE] Cannot access @{target_username} - private account")
+    sys.exit(1)
 
 except KeyboardInterrupt:
-    print("\nScript interrupted by user")
-    if 'medias' in locals() and 'user_info' in locals():
-        save_current_data(medias, user_info, next_cursor, target_username, data_file, metadata_file)
+    print("\n[INTERRUPTED] Saving progress...")
+    if 'medias' in locals() or 'combined_medias' in locals():
+        data = combined_medias if 'combined_medias' in locals() else medias
+        if user_info and data_file:
+            save_current_data(data, user_info, next_cursor, target_username, data_file, metadata_file, status="interrupted")
     sys.exit(0)
 
 except Exception as e:
-    print(f"\nError: {e}")
-    if 'medias' in locals() and 'user_info' in locals():
-        save_current_data(medias, user_info, next_cursor, target_username, data_file, metadata_file, status="error")
+    print(f"\n[ERROR] {type(e).__name__}")
+    if 'medias' in locals() or 'combined_medias' in locals():
+        data = combined_medias if 'combined_medias' in locals() else medias
+        if user_info and data_file:
+            save_current_data(data, user_info, next_cursor, target_username, data_file, metadata_file, status="error")
     sys.exit(1)

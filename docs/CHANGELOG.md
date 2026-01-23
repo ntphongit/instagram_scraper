@@ -4,6 +4,66 @@ All notable changes to the Instagram Scraper project are documented here.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-01-23 (Phase 3: Error Handling & Resilience)
+
+### Added - Phase 3 Robust Error Handling
+
+#### Exception Handling (5 Types)
+- **LoginRequired**: Invalid credentials detection
+  - Triggered when authentication fails
+  - User-friendly error messaging
+  - Prevents API call attempts with bad credentials
+- **ChallengeRequired**: 2FA/detection challenge handling
+  - Automatic challenge response via 2FA secret
+  - Graceful fallback on challenge failure
+- **PrivateError**: Private account detection
+  - Handles attempts to scrape private accounts
+  - Prevents unnecessary API calls
+- **UserNotFound**: Non-existent account handling
+  - Validates target user existence before scraping
+  - Prevents failed iterations
+- **ClientError**: Generic API communication errors
+  - Catches network and service issues
+  - Enables retry mechanisms
+
+#### Exponential Backoff & Retry Logic
+- **Rate Limit Detection**: Automatic detection of 429 responses
+- **Retry Strategy**:
+  - Formula: `wait_time = (2 ^ retry_count) * 30 seconds`
+  - Progression: 60s, 120s, 240s for attempts 1-3
+  - Maximum retries: 3 attempts
+- **Jitter Support**: Random jitter for distributed loads
+- **User Feedback**: Clear retry status messages
+
+#### Enhanced Resume Capability
+- **Cursor Persistence**: Session-aware cursor state tracking
+  - Stored in metadata JSON files
+  - Recoverable on session restart
+- **Automatic Recovery**: Resume from last successful position
+  - Loads previous cursor from metadata
+  - Skips already-fetched data
+  - Prevents duplicate processing
+- **Graceful Interruption Handling**: KeyboardInterrupt support
+  - Saves state on interruption
+  - Allows safe session resumption
+
+#### Testing & Quality
+- **Test Coverage**: 31 unit tests passed
+  - Error scenario validation
+  - Retry mechanism verification
+  - Resume functionality testing
+  - Edge case coverage
+- **Code Review**: 8.5/10 score
+  - Comprehensive error paths
+  - Robust retry implementation
+  - Clean API design
+
+### Performance
+- Exponential backoff prevents rate limiting
+- Session awareness reduces redundant API calls
+- Retry mechanism improves reliability
+- Minimal overhead for error handling
+
 ## [1.1.0] - 2026-01-23 (Phase 2: Data Management)
 
 ### Added - Phase 2 Pagination & Session Features

@@ -34,7 +34,7 @@
 - Cursor-based resume from interrupted sessions
 - Multi-hashtag support with independent pagination
 
-#### utils.py (Phase 1 & 2)
+#### utils.py (Phase 1, 2 & 3)
 **Core Authentication:**
 - `instagram_login()`: Authenticate with Instagram, handle sessions
 
@@ -46,6 +46,12 @@
 - `save_current_data()`: Session persistence helper (in research.py)
   - Args: medias, hashtag_info, next_cursor, hashtag_name, results_file, results_metadata_file
   - Saves medias and metadata for session recovery
+
+**Phase 3: Error Handling & Resilience**
+- Comprehensive exception handling (see Error Handling section)
+- Exponential backoff on rate limits
+- Resume capability via cursor persistence
+- All functions include try-catch blocks for robustness
 
 **Data Export:**
 - `save_medias_to_file()`: Export media data to JSON
@@ -75,18 +81,44 @@ MAX_POSTS=<number>
 - Handle exceptions explicitly (don't catch all)
 
 ### Error Handling
+
+#### Phase 3: Comprehensive Exception Handling
+
+**5 Exception Types**:
+1. **LoginRequired** - Invalid credentials
+2. **ChallengeRequired** - 2FA/detection challenge
+3. **PrivateError** - Private account target
+4. **UserNotFound** - Account doesn't exist
+5. **ClientError** - API communication errors
+
 ```python
 # Validate before attempting operations
 if not username or not password:
     print("ERROR: Missing required environment variables")
     sys.exit(1)
 
-# Specific exception handling
-except LoginRequired:
-    # Handle login failure
-except ChallengeRequired:
-    # Handle 2FA challenge
+# Specific exception handling with retry
+max_retries = 3
+retry_count = 0
+while retry_count < max_retries:
+    try:
+        result = client.get_hashtag_medias(hashtag)
+        break
+    except Exception as e:
+        retry_count += 1
+        if retry_count >= max_retries:
+            raise
+        # Exponential backoff: 2^retry * 30 seconds
+        wait_time = (2 ** retry_count) * 30
+        print(f"Retrying in {wait_time}s (attempt {retry_count}/{max_retries})")
+        time.sleep(wait_time)
 ```
+
+#### Exponential Backoff Pattern
+- Formula: `wait_time = (2 ^ retry_count) * 30`
+- Retries: 60s, 120s, 240s
+- Max attempts: 3
+- Prevents rate limiting and API throttling
 
 ### Security Best Practices
 1. Never commit `.env` files with real credentials
