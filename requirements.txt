@@ -1,3 +1,4 @@
 tqdm
 instagrapi
 python-dotenv
+pyotp
