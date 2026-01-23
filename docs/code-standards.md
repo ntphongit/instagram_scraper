@@ -34,9 +34,11 @@
 - Cursor-based resume from interrupted sessions
 - Multi-hashtag support with independent pagination
 
-#### utils.py (Phase 1, 2 & 3)
-**Core Authentication:**
-- `instagram_login()`: Authenticate with Instagram, handle sessions
+#### utils.py (Phase 1, 2, 3 & 5)
+**Core Authentication (Phase 5: Proxy Support):**
+- `instagram_login()`: Authenticate with Instagram, handle sessions, optional proxy
+- `validate_proxy_url()`: Normalize proxy URL, auto-prefix bare host:port
+- `mask_proxy_url()`: Mask credentials for safe logging
 
 **Phase 2: Pagination & Data Management**
 - `get_hashtag_medias()`: Paginated hashtag media fetching
@@ -72,7 +74,14 @@ TARGET_USERNAME=<target_account>
 MAX_POSTS=<number>
 DELAY_MIN=<minimum_delay_seconds>
 DELAY_MAX=<maximum_delay_seconds>
+PROXY_URL=<optional_proxy_url>
 ```
+
+**Phase 5: Proxy Support**
+- PROXY_URL optional, backward compatible
+- Supports: http://host:port, https://host:port, socks5://host:port
+- With credentials: http://user:pass@host:port
+- Credentials masked in logs for security
 
 ## Code Quality Guidelines
 

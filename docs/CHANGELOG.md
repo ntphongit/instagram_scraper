@@ -4,6 +4,26 @@ All notable changes to the Instagram Scraper project are documented here.
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-01-23 (Proxy Support)
+
+### Added
+- **Proxy support** via `PROXY_URL` environment variable
+  - Supports HTTP, HTTPS, and SOCKS5 proxies
+  - Format: `http://[username:password@]host:port`
+  - Optional feature - works without proxy if not configured
+  - Credentials masked in console output for security
+  - Graceful degradation on invalid proxy URL
+  - Auto-prefixes bare `host:port` format with `http://`
+
+### Changed
+- Updated `instagram_login()` function signature to accept optional `proxy_url` parameter
+- Backward compatible - existing code works without changes
+
+### Security
+- Proxy credentials automatically masked in all log output
+- Format: `http://***@host:port` when credentials present
+- No plaintext credential exposure
+
 ## [2.0.1] - 2026-01-23 (Phase 4: Configurable Delay Times)
 
 ### Added - Configurable Delay Configuration

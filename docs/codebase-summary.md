@@ -4,9 +4,10 @@
 
 Instagram Scraper is a Python-based Instagram data collection tool with secure configuration management and comprehensive data export functionality.
 
-**Latest Update**: Jan 23, 2026 (Phase 4: Configurable Delay Times - Complete)
+**Latest Update**: Jan 23, 2026 (Phase 5: Proxy Support - Added)
 - 36 tests passed
 - Code review: 8.5/10
+- Proxy support: HTTP/HTTPS/SOCKS5 with credential masking
 
 ## Project Structure
 
@@ -82,6 +83,7 @@ logger = logging.getLogger()
 | `MAX_POSTS` | 300 | Rate limit |
 | `DELAY_MIN` | 30 | Minimum delay between requests (seconds) |
 | `DELAY_MAX` | 60 | Maximum delay between requests (seconds) |
+| `PROXY_URL` | Empty | Optional proxy (http/https/socks5) |
 
 **Dependencies**: dotenv, instagrapi, utils, logging, json
 
@@ -90,35 +92,47 @@ logger = logging.getLogger()
 
 **Phase 1 Core Functions**:
 
-1. **instagram_login()**
+1. **instagram_login(username, password, secret_key_2fa=None, proxy_url=None)** (Phase 5: Proxy Support)
    - Authenticate with Instagram API
    - Handle 2FA challenges
+   - Optional proxy support (http/https/socks5)
    - Session-based and password-based login
    - Return authenticated client
 
-2. **save_medias_to_file(medias, filepath)**
+2. **validate_proxy_url(proxy_url)** (Phase 5)
+   - Normalize proxy URL format
+   - Auto-prefix bare host:port as http://host:port
+   - Support schemes: http, https, socks5
+   - Return normalized URL or None if invalid
+
+3. **mask_proxy_url(proxy_url)** (Phase 5)
+   - Mask credentials in proxy URL for safe logging
+   - Format: http://user:pass@host:port → http://***@host:port
+   - Return masked URL for logging
+
+4. **save_medias_to_file(medias, filepath)**
    - Export collected media data to JSON
    - Custom encoding for complex objects
    - UTF-8 support for international content
 
-3. **save_metadata_to_file(metadata, filepath)**
+5. **save_metadata_to_file(metadata, filepath)**
    - Export post metadata and state
    - Lightweight alternative to full media export
    - Structured JSON output
 
-4. **extract_hashtags(caption)**
+6. **extract_hashtags(caption)**
    - Parse hashtags from post captions
    - Return list of hashtag strings (lowercase)
    - Handle Unicode characters (Polish: ś, ń, etc.)
 
-5. **InstagramMediaEncoder**
+7. **InstagramMediaEncoder**
    - Custom JSON encoder for media objects
    - Handle datetime and HttpUrl objects
    - Proper serialization of complex types
 
 **Phase 2 Pagination Functions**:
 
-6. **get_hashtag_medias(client, hashtag_name, max_posts, initial_cursor=None, tab_key='recent')**
+8. **get_hashtag_medias(client, hashtag_name, max_posts, initial_cursor=None, tab_key='recent')**
    - Paginated hashtag media fetching with cursor support
    - Configurable chunk size (32 posts per request)
    - Duplicate detection via unique ID tracking
@@ -172,6 +186,9 @@ INSTAGRAM_PASSWORD=actual_password
 INSTAGRAM_2FA_SECRET=optional_2fa_key
 TARGET_USERNAME=account_to_scrape
 MAX_POSTS=300
+DELAY_MIN=30
+DELAY_MAX=60
+PROXY_URL=http://user:pass@proxy.host:port  # Optional (Phase 5)
 ```
 
 ### Configuration Template (.env.example)
@@ -191,6 +208,15 @@ MAX_POSTS=300
 # Recommended: 30-60 seconds (conservative to minimize challenge risk)
 DELAY_MIN=30
 DELAY_MAX=60
+
+# Proxy Configuration (optional, Phase 5)
+# Supports HTTP, HTTPS, and SOCKS5 proxies
+# Format: http://[username:password@]host:port
+# Examples:
+#   PROXY_URL=http://192.168.1.1:8080
+#   PROXY_URL=http://user:pass@proxy.example.com:8080
+#   PROXY_URL=socks5://127.0.0.1:1080
+PROXY_URL=
 ```
 
 ## Data Export Formats
@@ -329,7 +355,11 @@ DELAY_MAX=60
 ## Last Updated
 
 Date: 2026-01-23
-Phase: 2 (In Progress - 30% complete)
+Phase: 5 (Proxy Support - Added)
 Tests: 36 passed
 Code Review: 8.5/10
-Files Modified: utils.py (get_hashtag_medias), research.py (save_current_data, main flow)
+Files Modified:
+- utils.py (validate_proxy_url, mask_proxy_url, instagram_login updated)
+- scrape_user_posts.py (proxy integration)
+- .env.example (PROXY_URL added)
+- docs (system-architecture, code-standards, codebase-summary)

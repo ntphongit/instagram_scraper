@@ -23,20 +23,76 @@ class InstagramMediaEncoder(json.JSONEncoder):
 def get_2fa_code(secret_key):
     """
     Generate a TOTP code for two-factor authentication
-    
+
     Args:
         secret_key (str): The secret key provided during 2FA setup
-        
+
     Returns:
         str: Current 2FA code
     """
     totp = pyotp.TOTP(secret_key)
     return totp.now()
 
-def instagram_login(username, password, secret_key_2fa=None):
+
+def validate_proxy_url(proxy_url):
+    """Validate and normalize proxy URL format.
+
+    Args:
+        proxy_url: Raw proxy URL from environment
+
+    Returns:
+        Normalized proxy URL or None if invalid/empty
+    """
+    if not proxy_url or not proxy_url.strip():
+        return None
+
+    proxy_url = proxy_url.strip()
+
+    # Valid schemes
+    valid_schemes = ('http://', 'https://', 'socks5://')
+
+    if not proxy_url.startswith(valid_schemes):
+        # Check if it's bare host:port format
+        if ':' in proxy_url and '/' not in proxy_url:
+            proxy_url = f'http://{proxy_url}'
+        else:
+            print("Warning: Invalid proxy URL format, ignoring")
+            return None
+
+    return proxy_url
+
+
+def mask_proxy_url(proxy_url):
+    """Mask credentials in proxy URL for safe logging.
+
+    Args:
+        proxy_url (str): Proxy URL potentially containing credentials
+
+    Returns:
+        str: Masked proxy URL with credentials hidden
+    """
+    if not proxy_url:
+        return None
+    if '@' in proxy_url:
+        # Format: scheme://user:pass@host:port -> scheme://***@host:port
+        scheme_end = proxy_url.find('://') + 3
+        at_pos = proxy_url.find('@')
+        return proxy_url[:scheme_end] + '***' + proxy_url[at_pos:]
+    return proxy_url
+
+def instagram_login(username, password, secret_key_2fa=None, proxy_url=None):
     """
     Attempts to login to Instagram using either the provided session information
     or the provided username and password.
+
+    Args:
+        username (str): Instagram username
+        password (str): Instagram password
+        secret_key_2fa (str, optional): 2FA secret key
+        proxy_url (str, optional): Proxy URL (http://[user:pass@]host:port)
+
+    Returns:
+        Client: Authenticated instagrapi Client instance
     """
     login_via_session = False
     login_via_pw = False
@@ -44,8 +100,13 @@ def instagram_login(username, password, secret_key_2fa=None):
     session_file = "sessions/" + username + "_user_session.json"
     session = None
 
-    # load session
-    cl = Client()
+    # Initialize client with optional proxy
+    cl = Client(proxy=proxy_url) if proxy_url else Client()
+
+    if proxy_url:
+        # Log proxy usage with masked credentials
+        masked = mask_proxy_url(proxy_url)
+        print(f"Using proxy: {masked}")
 
     # Check file exists
     if os.path.exists(session_file):

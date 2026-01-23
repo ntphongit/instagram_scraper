@@ -14,11 +14,18 @@ scrape_user_posts.py (Main Entry Point)
     |
     +-- Environment Configuration Layer
     |   ├── Load .env file (python-dotenv)
-    |   └── Validate credentials
+    |   ├── Validate credentials
+    |   └── Proxy validation (optional)
+    |
+    +-- Network Layer (Phase 5: Proxy Support)
+    |   ├── HTTP/HTTPS/SOCKS5 proxy support
+    |   ├── Credential masking for safe logging
+    |   └── Backward compatible (direct connection default)
     |
     +-- Authentication Layer
     |   ├── utils.instagram_login()
     |   ├── Handle 2FA if enabled
+    |   ├── Route through proxy if configured
     |   └── Connect to Instagram API
     |
     +-- Data Collection Layer
@@ -57,28 +64,39 @@ Output Files (JSON)
 - Authentication: INSTAGRAM_USERNAME, INSTAGRAM_PASSWORD, INSTAGRAM_2FA_SECRET
 - Targeting: TARGET_USERNAME, MAX_POSTS
 - Rate Limiting: DELAY_MIN, DELAY_MAX (configurable random delays)
+- Network: PROXY_URL (optional, Phase 5)
 
 **Security**:
 - Credentials never hardcoded
 - `.env` excluded from git
+- Proxy credentials masked in logs
 - Validation before use
 
-### 2. Authentication Service
-**Responsibility**: Securely authenticate with Instagram API
+### 2. Authentication Service (Phase 5: Proxy Support)
+**Responsibility**: Securely authenticate with Instagram API, optionally through proxy
 
 **Components**:
 - `utils.instagram_login()` function
 - `instagrapi` client
 - 2FA support via `INSTAGRAM_2FA_SECRET`
+- Proxy support: HTTP/HTTPS/SOCKS5
+- Credential masking for logging
 
 **Flow**:
 ```
-Credentials from .env
+Credentials & Proxy from .env
     |
     v
-instagram_login()
+Validate proxy URL
     |
-    +-- Basic auth attempt
+    v
+instagram_login(proxy_url)
+    |
+    +-- Initialize client with optional proxy
+    |
+    +-- Load or create session
+    |
+    +-- Attempt auth (via proxy if configured)
     |
     +-- If 2FA enabled
     |   └-- Use secret key for challenge
@@ -86,6 +104,13 @@ instagram_login()
     v
 Authenticated Client
 ```
+
+**Proxy Support** (Phase 5):
+- Format: `http://[user:pass@]host:port` or `socks5://host:port`
+- Auto-prefixes bare `host:port` as `http://host:port`
+- Credentials masked in logs: `http://***@host:port`
+- Gracefully ignored if invalid format
+- Backward compatible (no proxy = direct connection)
 
 ### 3. Data Collection Engine
 **Responsibility**: Fetch and process Instagram data
@@ -238,14 +263,22 @@ Resume from last successful position
 ### Credential Protection
 1. **Storage**: Environment variables only
 2. **Validation**: Check before use
-3. **Logging**: Never log full credentials
-4. **Deletion**: Clear from memory after use
+3. **Logging**: Never log full credentials or proxy credentials
+4. **Proxy Masking**: Credentials shown as `***` in logs
+5. **Deletion**: Clear from memory after use
+
+### Proxy Security (Phase 5)
+1. **Credential Masking**: `http://user:pass@host:port` → `http://***@host:port` in logs
+2. **Validation**: Supports schemes: http, https, socks5
+3. **Optional**: Backward compatible, gracefully ignored if invalid
+4. **Environment Variable**: PROXY_URL never logged with exposed credentials
 
 ### Rate Limiting & Detection Evasion
 1. Configurable post limits (300-400 recommended)
 2. Random delays between requests
 3. Respect Instagram API throttling
 4. Handle detection challenges gracefully
+5. Proxy rotation support via environment variable
 
 ### 2FA Support
 - Optional 2FA secret via environment

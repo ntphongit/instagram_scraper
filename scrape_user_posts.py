@@ -1,7 +1,15 @@
 import logging
 import os
 from dotenv import load_dotenv
-from utils import instagram_login, save_medias_to_file, save_metadata_to_file, extract_hashtags, InstagramMediaEncoder
+from utils import (
+    instagram_login,
+    save_medias_to_file,
+    save_metadata_to_file,
+    extract_hashtags,
+    InstagramMediaEncoder,
+    validate_proxy_url,
+    mask_proxy_url
+)
 from instagrapi.exceptions import LoginRequired, ChallengeRequired, UserNotFound, ClientError, PrivateError
 import datetime
 import sys
@@ -52,14 +60,20 @@ except ValueError as e:
     print(f"Warning: Invalid delay values, using defaults (30, 60): {e}")
     delay_min, delay_max = 30, 60
 
-# Resume configuration (Phase 3)
-is_continue_from_last_file = False
-last_data_file = None
-last_metadata_file = None
+# Proxy configuration (optional)
+proxy_url = validate_proxy_url(os.getenv('PROXY_URL'))
+if proxy_url:
+    print(f"Proxy configured: {mask_proxy_url(proxy_url)}")
+else:
+    print("No proxy configured (direct connection)")
 
 # Setup logging
 logger = logging.getLogger()
 
+# Resume configuration (Phase 3)
+is_continue_from_last_file = False
+# last_data_file = "results/flytradewind_user_posts_2026-01-23-20-25-03.json"
+# last_metadata_file = "results/flytradewind_user_metadata_2026-01-23-20-25-03.json"
 
 def get_user_medias_paginated(client, user_id, max_posts, initial_cursor=None):
     """
@@ -145,7 +159,7 @@ def get_user_medias_paginated(client, user_id, max_posts, initial_cursor=None):
 
             # Progress log
             print(f"Fetched {len(chunk_medias)} posts, total: {len(medias)}/{max_posts}")
-            print(f"Next cursor: {next_cursor[:50]}..." if next_cursor else "No more pages")
+            print(f"Next cursor: {next_cursor}" if next_cursor else "No more pages")
             print("-" * 40)
 
             if not next_cursor:
@@ -197,7 +211,7 @@ try:
     metadata_file = None
 
     # Login
-    insta_client = instagram_login(username, password, secret_key_2fa=secret_key_2fa)
+    insta_client = instagram_login(username, password, secret_key_2fa=secret_key_2fa, proxy_url=proxy_url)
 
     if not insta_client:
         print("Login failed")

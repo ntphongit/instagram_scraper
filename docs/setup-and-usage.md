@@ -61,6 +61,9 @@ This will:
 | `INSTAGRAM_2FA_SECRET` | Empty | 2FA recovery key |
 | `TARGET_USERNAME` | instagram | Account to scrape |
 | `MAX_POSTS` | 300 | Max posts to collect |
+| `DELAY_MIN` | 30 | Minimum delay between requests (seconds) |
+| `DELAY_MAX` | 60 | Maximum delay between requests (seconds) |
+| `PROXY_URL` | Empty | Optional proxy URL |
 
 ### Output Files
 
@@ -145,6 +148,41 @@ python scrape_user_posts.py
 # env2 (after .env modification)
 python scrape_user_posts.py
 ```
+
+## Proxy Configuration (Optional)
+
+The scraper supports routing requests through a proxy server.
+
+### Configuration
+
+Add to your `.env` file:
+
+```bash
+# HTTP proxy with authentication
+PROXY_URL=http://username:password@proxy.example.com:8080
+
+# HTTP proxy without authentication
+PROXY_URL=http://192.168.1.1:8080
+
+# SOCKS5 proxy
+PROXY_URL=socks5://127.0.0.1:1080
+```
+
+### Supported Formats
+
+| Format | Example |
+|--------|---------|
+| HTTP with auth | `http://user:pass@host:port` |
+| HTTP without auth | `http://host:port` |
+| HTTPS | `https://host:port` |
+| SOCKS5 | `socks5://host:port` |
+| Bare host:port | `host:port` (auto-prefixed with http://) |
+
+### Notes
+
+- Proxy is optional - scraper works without it
+- Invalid proxy URL shows warning and continues without proxy
+- Credentials in URL are masked in console output for security
 
 ## Data Analysis
 
