@@ -26,12 +26,33 @@
 - Target user configuration
 - Rate limiting parameters
 
-#### utils.py
-- `instagram_login()`: Authenticate with Instagram
-- `save_medias_to_file()`: Export media data
-- `save_metadata_to_file()`: Export post metadata
+#### research.py (Phase 2+)
+- Hashtag-based scraping research and implementation
+- Main execution flow with pagination support
+- Uses `get_hashtag_medias()` for paginated fetching
+- Implements `save_current_data()` for session persistence
+- Cursor-based resume from interrupted sessions
+- Multi-hashtag support with independent pagination
+
+#### utils.py (Phase 1 & 2)
+**Core Authentication:**
+- `instagram_login()`: Authenticate with Instagram, handle sessions
+
+**Phase 2: Pagination & Data Management**
+- `get_hashtag_medias()`: Paginated hashtag media fetching
+  - Args: client, hashtag_name, max_posts, initial_cursor, tab_key
+  - Returns: (medias_list, next_cursor) tuple
+  - Features: Duplicate detection, configurable chunk size, retry logic
+- `save_current_data()`: Session persistence helper (in research.py)
+  - Args: medias, hashtag_info, next_cursor, hashtag_name, results_file, results_metadata_file
+  - Saves medias and metadata for session recovery
+
+**Data Export:**
+- `save_medias_to_file()`: Export media data to JSON
+- `save_metadata_to_file()`: Export post metadata and state
 - `extract_hashtags()`: Parse hashtags from captions
-- `InstagramMediaEncoder`: JSON encoder for media objects
+- `extract_mentions()`: Parse mentions from captions
+- `InstagramMediaEncoder`: JSON encoder for media/datetime objects
 
 ### Configuration Files
 

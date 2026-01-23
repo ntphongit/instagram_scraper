@@ -4,6 +4,49 @@ All notable changes to the Instagram Scraper project are documented here.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-01-23 (Phase 2: Data Management)
+
+### Added - Phase 2 Pagination & Session Features
+
+#### Core Functions
+- **get_hashtag_medias()**: Paginated hashtag media fetching
+  - Pagination support with cursor-based traversal
+  - Configurable max posts per fetch
+  - Duplicate media detection via unique ID tracking
+  - Handles edge cases: empty chunks, no new medias
+  - Random delays between requests for rate limiting
+  - Returns tuple of (medias list, next_cursor)
+
+- **save_current_data()**: Session persistence helper
+  - Saves collected medias to JSON file
+  - Saves hashtag metadata and cursor state
+  - Interruption-safe data backup
+  - Timestamp tracking for recovery
+
+#### Data Management
+- Cursor-based pagination for large result sets
+- Unique media ID tracking to prevent duplicates
+- Session state persistence for resume capability
+- Configurable chunk size (32 posts per request)
+- Loop detection: break after 5 failed consecutive chunks
+
+#### Error Handling
+- KeyboardInterrupt handling in pagination loop
+- Graceful partial data return on interruption
+- Detailed progress logging during fetch operations
+
+#### Testing
+- 36 unit tests passed
+- Code review score: 8.5/10
+- Comprehensive pagination scenarios covered
+- Session recovery validation
+
+### Performance
+- Configurable delays between API calls (20-30 seconds)
+- Chunk-based fetching reduces memory footprint
+- Loop exit strategy after 5 consecutive empty chunks
+- Efficient duplicate detection with set-based tracking
+
 ## [1.0.0] - 2026-01-23
 
 ### Added - Phase 1 Core Infrastructure

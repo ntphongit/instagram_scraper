@@ -4,7 +4,9 @@
 
 Instagram Scraper is a Python-based Instagram data collection tool with secure configuration management and comprehensive data export functionality.
 
-**Latest Update**: Jan 23, 2026 (Phase 1 Complete)
+**Latest Update**: Jan 23, 2026 (Phase 2: Data Management - 30% Complete)
+- 36 tests passed
+- Code review: 8.5/10
 
 ## Project Structure
 
@@ -78,43 +80,65 @@ logger = logging.getLogger()
 **Dependencies**: dotenv, instagrapi, utils, logging, json
 
 ### utils.py
-**Purpose**: Shared utilities for Instagram operations
+**Purpose**: Shared utilities for Instagram operations and data management
 
-**Key Functions**:
+**Phase 1 Core Functions**:
 
 1. **instagram_login()**
    - Authenticate with Instagram API
    - Handle 2FA challenges
+   - Session-based and password-based login
    - Return authenticated client
 
 2. **save_medias_to_file(medias, filepath)**
-   - Export collected media data
-   - JSON format with timestamps
-   - Handle encoding of complex objects
+   - Export collected media data to JSON
+   - Custom encoding for complex objects
+   - UTF-8 support for international content
 
-3. **save_metadata_to_file(medias, filepath)**
-   - Export post metadata only
+3. **save_metadata_to_file(metadata, filepath)**
+   - Export post metadata and state
    - Lightweight alternative to full media export
    - Structured JSON output
 
 4. **extract_hashtags(caption)**
    - Parse hashtags from post captions
-   - Return list of hashtag strings
-   - Handle edge cases (mentions, URLs, etc.)
+   - Return list of hashtag strings (lowercase)
+   - Handle Unicode characters (Polish: ś, ń, etc.)
 
 5. **InstagramMediaEncoder**
    - Custom JSON encoder for media objects
-   - Handle instagrapi media types
-   - Serialize timestamps and complex fields
+   - Handle datetime and HttpUrl objects
+   - Proper serialization of complex types
 
-**Dependencies**: instagrapi, json, datetime
+**Phase 2 Pagination Functions**:
+
+6. **get_hashtag_medias(client, hashtag_name, max_posts, initial_cursor=None, tab_key='recent')**
+   - Paginated hashtag media fetching with cursor support
+   - Configurable chunk size (32 posts per request)
+   - Duplicate detection via unique ID tracking
+   - Handles empty chunks and rate limiting
+   - Loop exit after 5 consecutive chunks without new medias
+   - Returns: (medias_list, next_cursor) for resume capability
+   - Random delays: 20-30s between requests to avoid detection
+
+**Dependencies**: instagrapi, json, datetime, time, random, re
 
 ### research.py
-**Purpose**: Research utilities and experimental features
+**Purpose**: Hashtag scraping implementation with pagination and session management
 
-**Status**: Development/testing
+**Status**: Phase 2 Development (30% complete)
 
-**Contents**: Utilities for feature research and testing
+**Key Features**:
+- Multi-hashtag scraping with independent pagination state
+- Session persistence via `save_current_data()` helper
+- Cursor-based resume from interrupted sessions
+- Configurable scraping parameters (hashtags, max_posts)
+- KeyboardInterrupt handling for graceful shutdown
+
+**Implementation**:
+- Uses `get_hashtag_medias()` for paginated data fetching
+- Maintains metadata: hashtag info, media count, cursor position, timestamp
+- Supports resuming from last cursor position across sessions
 
 ## Dependencies
 
@@ -268,9 +292,10 @@ MAX_POSTS=300
 
 1. **Single-threaded**: Sequential post collection
 2. **In-memory**: Data kept in RAM during scraping
-3. **No persistence**: Can't resume mid-session
+3. **No database**: Persistence via JSON files only (Phase 3 planned)
 4. **Rate limiting**: Instagram limits affect speed
 5. **Detection**: Risk of temporary blocks if limits exceeded
+6. **Hashtag focus**: Phase 2 focuses on hashtag scraping, user posts in Phase 1
 
 ## Future Enhancements (Phase 2+)
 
@@ -292,5 +317,7 @@ MAX_POSTS=300
 ## Last Updated
 
 Date: 2026-01-23
-Phase: 1 (Complete)
-Files Modified: scrape_user_posts.py created, requirements.txt updated, .env.example created
+Phase: 2 (In Progress - 30% complete)
+Tests: 36 passed
+Code Review: 8.5/10
+Files Modified: utils.py (get_hashtag_medias), research.py (save_current_data, main flow)
