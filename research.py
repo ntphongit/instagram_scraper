@@ -6,6 +6,10 @@ from instagrapi.exceptions import LoginRequired, ChallengeRequired
 import json
 
 #
+# Scraping Instagram Hashtag
+#
+
+#
 # Đã thử nghiệm sử dụng secret_key_2fa để login, nhưng không thành công. Nếu xóa 2FA thì login thành công.
 # 
 # Một vài tài khoản bị challenge khi cào được khoảng 450 bài viết, và bị suspended sau 3 lần như thế.
@@ -29,7 +33,7 @@ scraping_hashtags = ["solotourism"]
 # try 1500 but failed "login_required"
 # 03/6/2025: 500 --> 500 --> 500 --> 300 (total: 1869) --> 300 (total: 2181)
 # Khi bị challenge thì số lượng cào dữ liệu sau đó tầm 400-600 bài, dự đoán cần cào dữ liệu ở mức 400 khi bị challenge lần đầu.
-max_posts = 500 
+max_posts = 20 
 
 cursor = None       # None
 media_search_type = "recent"    # top|recent

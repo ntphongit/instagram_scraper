@@ -28,7 +28,29 @@ if not username or not password:
 target_username = os.getenv('TARGET_USERNAME', 'instagram')
 
 # Scraping parameters
-max_posts = int(os.getenv('MAX_POSTS', '300'))  # Recommended: 300-400 to avoid challenges
+max_posts = int(os.getenv('MAX_POSTS', '100'))  # Recommended: 300-400 to avoid challenges
+
+# Delay configuration (configurable via .env)
+try:
+    delay_min = float(os.getenv('DELAY_MIN', '30'))
+    delay_max = float(os.getenv('DELAY_MAX', '60'))
+
+    # Range validation
+    if delay_min < 1:
+        print(f"Warning: DELAY_MIN ({delay_min}) < 1, using 1")
+        delay_min = 1
+    if delay_max > 300:
+        print(f"Warning: DELAY_MAX ({delay_max}) > 300, using 300")
+        delay_max = 300
+
+    # Order validation
+    if delay_min > delay_max:
+        print(f"Warning: DELAY_MIN ({delay_min}) > DELAY_MAX ({delay_max}), swapping values")
+        delay_min, delay_max = delay_max, delay_min
+
+except ValueError as e:
+    print(f"Warning: Invalid delay values, using defaults (30, 60): {e}")
+    delay_min, delay_max = 30, 60
 
 # Resume configuration (Phase 3)
 is_continue_from_last_file = False
@@ -130,8 +152,8 @@ def get_user_medias_paginated(client, user_id, max_posts, initial_cursor=None):
                 print("Reached end of user's posts")
                 break
 
-            # Delay between chunks (30-60s: more conservative than spec's 20-30s to minimize challenge risk)
-            delay = random.uniform(30, 60)
+            # Delay between chunks (configurable via DELAY_MIN/DELAY_MAX in .env)
+            delay = random.uniform(delay_min, delay_max)
             print(f"Waiting {delay:.1f}s...")
             time.sleep(delay)
 
