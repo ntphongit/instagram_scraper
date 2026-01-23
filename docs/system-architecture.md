@@ -17,6 +17,9 @@ scrape_user_posts.py (Main Entry Point)
     |   ├── Validate credentials
     |   └── Proxy validation (optional)
     |
+    +-- Instance Creation (Phase 1)
+    |   └── scraper = InstagramScraper()  # State management
+    |
     +-- Network Layer (Phase 5: Proxy Support)
     |   ├── HTTP/HTTPS/SOCKS5 proxy support
     |   ├── Credential masking for safe logging
@@ -28,9 +31,17 @@ scrape_user_posts.py (Main Entry Point)
     |   ├── Route through proxy if configured
     |   └── Connect to Instagram API
     |
+    +-- State Management Layer (Phase 1: InstagramScraper)
+    |   ├── scraper.target_username, scraper.user_id
+    |   ├── scraper.medias, scraper.next_cursor (persistent)
+    |   ├── scraper.data_file, scraper.metadata_file (output paths)
+    |   └── Instance attributes survive exceptions
+    |
     +-- Data Collection Layer
+    |   ├── scraper.get_user_medias_paginated()
+    |   ├── Updates: scraper.medias, scraper.next_cursor
     |   ├── Fetch user profile
-    |   ├── Iterate through posts
+    |   ├── Iterate through posts with pagination
     |   ├── Extract media and metadata
     |   └── Respect rate limits
     |
@@ -39,18 +50,75 @@ scrape_user_posts.py (Main Entry Point)
     |   ├── Encode media objects
     |   └── Prepare for export
     |
+    +-- Exception Handling + State Preservation (Phase 1)
+    |   ├── ChallengeRequired → scraper.save_progress()
+    |   ├── LoginRequired → scraper.save_progress()
+    |   ├── KeyboardInterrupt → scraper.save_progress()
+    |   ├── Accesses: scraper.medias, scraper.next_cursor (never lost)
+    |   └── Persists: Posts file, cursor in metadata
+    |
     +-- Data Export Layer
-    |   ├── save_medias_to_file()
-    |   ├── save_metadata_to_file()
+    |   ├── scraper.save_progress()
+    |   ├── save_medias_to_file(scraper.medias)
+    |   ├── save_metadata_to_file() with next_cursor
     |   └── Output JSON files
     |
     v
-Output Files (JSON)
-    ├── medias_*.json
-    └── medias_metadata_*.json
+Output Files (JSON) + Resume Capability
+    ├── medias_*.json (partial or complete)
+    ├── medias_metadata_*.json (includes next_cursor)
+    └── Can resume from next_cursor on restart
 ```
 
 ## Component Details
+
+### 0. State Management (Phase 1: InstagramScraper Class)
+**Responsibility**: Maintain scraping state across exceptions and function boundaries
+
+**Architecture**:
+```python
+class InstagramScraper:
+    """Instance attributes persist across exception boundaries"""
+
+    # Scraping state - survives exceptions
+    self.medias: List[dict]           # Accumulated post data
+    self.combined_medias: List[dict]  # Posts + resumed data
+    self.next_cursor: str | None      # Pagination cursor
+    self.unique_media_ids: Set[int]   # Deduplication
+
+    # User context
+    self.user_info: UserObject        # Instagram user
+    self.target_username: str         # Target account
+    self.user_id: int                 # User PK
+
+    # Persistence
+    self.data_file: str               # Output: medias_*.json
+    self.metadata_file: str           # Output: medias_metadata_*.json
+
+    # Progress
+    self.chunk_count: int             # Chunks fetched
+    self.stale_loop_count: int        # Empty chunk counter
+```
+
+**Methods**:
+1. `get_user_medias_paginated(client, max_posts, initial_cursor=None)`
+   - Fetches posts with pagination
+   - Updates: self.medias, self.next_cursor
+   - Handles: Rate limits (exponential backoff), stale loops, interrupts
+
+2. `save_progress(status="interrupted")`
+   - Persists: medias to data_file, cursor to metadata_file
+   - Triggered by: Exception handlers, KeyboardInterrupt
+   - Ensures: No data loss even when exceptions occur
+
+**Why This Solves the Problem**:
+- Before (Phase 0): get_user_medias_paginated() returned tuple, assigned to locals
+  - On exception: locals destroyed, return values lost
+  - Result: 84 posts lost, cursor lost
+
+- After (Phase 1): get_user_medias_paginated() updates instance state
+  - On exception: Instance attributes already updated, survive exception
+  - Result: All accumulated posts accessible in handler, cursor preserved
 
 ### 1. Configuration Management
 **Responsibility**: Load and validate configuration from environment
@@ -190,23 +258,28 @@ Load .env & Validate
        End
 ```
 
-## Error Handling Strategy (Phase 3 Enhanced)
+## Error Handling Strategy (Phase 1: State Preservation)
 
-### Exception Types (5 Total)
+### Exception Types (5 Total) with State Preservation
 1. **LoginRequired**: Invalid credentials
    - User provides wrong username/password
-   - Action: Prompt for credential verification
-2. **ChallengeRequired**: 2FA or detection challenge
+   - State: Instance attributes (medias, cursor) preserved via scraper instance
+   - Action: save_progress() to disk, prompt for credential verification
+2. **ChallengeRequired**: 2FA or detection challenge (PRIMARY FOCUS)
    - Instagram detects suspicious activity or requires 2FA
-   - Action: Use INSTAGRAM_2FA_SECRET or exit gracefully
+   - State: All accumulated posts + pagination cursor saved to disk
+   - Action: save_progress() with cursor, use INSTAGRAM_2FA_SECRET or exit gracefully
 3. **PrivateError**: Target account is private
    - Target user account is private
-   - Action: Skip with informative message
+   - State: Instance state available in scraper object
+   - Action: save_progress(), skip with informative message
 4. **UserNotFound**: Target user doesn't exist
    - Target username invalid or deleted
-   - Action: Verify username and retry
+   - State: Instance state available in scraper object
+   - Action: save_progress(), verify username and retry
 5. **ClientError**: API communication errors
    - Network issues, service unavailable, rate limits
+   - State: Instance state preserved during retry logic
    - Action: Implement exponential backoff + retry
 
 ### Exponential Backoff Retry Mechanism
@@ -227,28 +300,53 @@ Load .env & Validate
 - Provides user feedback on retry status
 - Optional jitter for distributed loads
 
-### Resume Capability (Session Recovery)
-**Cursor Persistence**:
-- Stores next_cursor in metadata JSON
-- Recovers on session restart
-- Prevents duplicate processing
+### Resume Capability (Phase 1: Instance-Level State Recovery)
+**State Management**:
+- InstagramScraper class holds all scraping state as instance attributes
+- medias: List of accumulated post dictionaries
+- next_cursor: Pagination cursor for resuming from last successful position
+- unique_media_ids: Set for deduplication
+- user_info: Target user Instagram object
+- file_path attributes: For direct access in exception handlers
 
-**Automatic Recovery Flow**:
+**State Preservation Flow (Phase 1 Solution)**:
 ```
-Session interrupted (KeyboardInterrupt)
+scraper = InstagramScraper()           # Instance created before any risky ops
     |
     v
-Save current state (medias + cursor)
+scraper.get_user_medias_paginated()    # Updates: scraper.medias, scraper.next_cursor
+    |
+    v-- Exception occurs (ChallengeRequired, LoginRequired, etc.)
+    |
+    +-> Exception handler has access to scraper.medias (never lost)
+    |
+    +-> Exception handler has access to scraper.next_cursor (never lost)
     |
     v
-User restarts session
+scraper.save_progress(status="challenge_required")  # Persists partial state
+    |
+    +-> medias saved to data_file (if non-empty)
+    |
+    +-> metadata saved with next_cursor for resume
     |
     v
-Load last cursor from metadata
+User resolves issue (2FA, credentials, etc.)
     |
     v
-Resume from last successful position
+Restart script with same target_username
+    |
+    v
+Load cursor from metadata JSON
+    |
+    v
+Resume get_user_medias_paginated(initial_cursor=loaded_cursor)
+    |
+    v
+Continue from last successful position
 ```
+
+**Key Improvement (Phase 1)**:
+Previously, local variables in get_user_medias_paginated() were destroyed on exception before assignment to caller scope. Now instance attributes are always accessible, solving the "lost 84 posts" bug.
 
 ### Error Handling Flow
 1. Catch specific exceptions

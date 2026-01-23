@@ -75,140 +75,176 @@ is_continue_from_last_file = False
 # last_data_file = "results/flytradewind_user_posts_2026-01-23-20-25-03.json"
 # last_metadata_file = "results/flytradewind_user_metadata_2026-01-23-20-25-03.json"
 
-def get_user_medias_paginated(client, user_id, max_posts, initial_cursor=None):
+
+class InstagramScraper:
     """
-    Fetch user's media posts with pagination
+    Manages Instagram scraping state - survives exceptions.
 
-    Args:
-        client: Instagram client
-        user_id: Target user's Instagram ID
-        max_posts: Maximum posts to fetch
-        initial_cursor: Pagination cursor to resume from
-
-    Returns:
-        tuple: (list of media dicts, next_cursor)
+    Instance attributes persist across function boundaries, allowing
+    exception handlers to access partial results (medias, cursor).
     """
-    medias = []
-    next_cursor = initial_cursor
-    unique_media_ids = set()
-    max_posts_per_chunk = 24  # Instagram returns ~12-24 per request
-    max_stale_loops = 5
-    stale_loop_count = 0
 
-    try:
-        while len(medias) < max_posts:
-            # Fetch chunk with exponential backoff for rate limits
-            retry_count = 0
-            max_retries = 3
-            chunk_medias = None
+    def __init__(self):
+        # Scraping state (survives exceptions)
+        self.medias = []
+        self.combined_medias = []
+        self.next_cursor = None
+        self.unique_media_ids = set()
 
-            while retry_count < max_retries:
-                try:
-                    chunk_medias, next_cursor = client.user_medias_paginated(
-                        user_id,
-                        amount=max_posts_per_chunk,
-                        end_cursor=next_cursor
-                    )
-                    break  # Success
-                except ClientError as e:
-                    retry_count += 1
-                    if "429" in str(e) or "rate" in str(e).lower():
-                        wait_time = (2 ** retry_count) * 30  # 60s, 120s, 240s
-                        print(f"Rate limited. Waiting {wait_time}s (attempt {retry_count}/{max_retries})")
-                        time.sleep(wait_time)
-                    else:
-                        raise  # Re-raise non-rate-limit errors
+        # User and target info
+        self.user_info = None
+        self.target_username = None
+        self.user_id = None
 
-            if retry_count >= max_retries:
-                print("Max retries reached, returning collected data")
-                return medias, next_cursor
+        # File paths
+        self.data_file = None
+        self.metadata_file = None
 
-            if not chunk_medias:
-                print("No more media available")
-                break
+        # Progress tracking
+        self.chunk_count = 0
+        self.stale_loop_count = 0
 
-            # Process chunk
-            new_count = 0
-            for media in chunk_medias:
-                if media.pk not in unique_media_ids:
-                    unique_media_ids.add(media.pk)
 
-                    media_dict = media.model_dump()
+    def get_user_medias_paginated(self, client, max_posts, initial_cursor=None):
+        """
+        Fetch user's media posts with pagination - updates instance state.
 
-                    # Add Instagram URL
-                    if media.code:
-                        media_dict["ig_url"] = f"https://www.instagram.com/p/{media.code}"
+        Args:
+            client: Instagram client
+            max_posts: Maximum posts to fetch
+            initial_cursor: Pagination cursor to resume from
 
-                    # Extract hashtags from caption
-                    if media.caption_text:
-                        media_dict["ig_hashtags"] = extract_hashtags(media.caption_text)
+        State Updates:
+            self.medias: Accumulated media dicts
+            self.next_cursor: Pagination cursor for next fetch
+            self.unique_media_ids: Set of fetched media PKs (deduplication)
+        """
+        self.next_cursor = initial_cursor
+        self.medias = []  # Reset for fresh fetch
+        self.unique_media_ids = set()
+        max_posts_per_chunk = 24  # Instagram returns ~12-24 per request
+        max_stale_loops = 5
+        self.stale_loop_count = 0
 
-                    medias.append(media_dict)
-                    new_count += 1
+        try:
+            while len(self.medias) < max_posts:
+                # Fetch chunk with exponential backoff for rate limits
+                retry_count = 0
+                max_retries = 3
+                chunk_medias = None
 
-            # Check for stale loop (no new posts)
-            if new_count == 0:
-                stale_loop_count += 1
-                if stale_loop_count >= max_stale_loops:
-                    print(f"No new posts in {stale_loop_count} loops, stopping")
+                while retry_count < max_retries:
+                    try:
+                        chunk_medias, self.next_cursor = client.user_medias_paginated(
+                            self.user_id,
+                            amount=max_posts_per_chunk,
+                            end_cursor=self.next_cursor
+                        )
+                        break  # Success
+                    except ClientError as e:
+                        retry_count += 1
+                        if "429" in str(e) or "rate" in str(e).lower():
+                            wait_time = (2 ** retry_count) * 30  # 60s, 120s, 240s
+                            print(f"Rate limited. Waiting {wait_time}s (attempt {retry_count}/{max_retries})")
+                            time.sleep(wait_time)
+                        else:
+                            raise  # Re-raise non-rate-limit errors
+
+                if retry_count >= max_retries:
+                    print("Max retries reached, stopping with collected data")
+                    return  # State already in self.medias, self.next_cursor
+
+                if not chunk_medias:
+                    print("No more media available")
                     break
-                print(f"No new posts, retrying ({stale_loop_count}/{max_stale_loops})")
-                time.sleep(4)
-            else:
-                stale_loop_count = 0
 
-            # Progress log
-            print(f"Fetched {len(chunk_medias)} posts, total: {len(medias)}/{max_posts}")
-            print(f"Next cursor: {next_cursor}" if next_cursor else "No more pages")
-            print("-" * 40)
+                # Process chunk
+                new_count = 0
+                for media in chunk_medias:
+                    if media.pk not in self.unique_media_ids:
+                        self.unique_media_ids.add(media.pk)
 
-            if not next_cursor:
-                print("Reached end of user's posts")
-                break
+                        media_dict = media.model_dump()
 
-            # Delay between chunks (configurable via DELAY_MIN/DELAY_MAX in .env)
-            delay = random.uniform(delay_min, delay_max)
-            print(f"Waiting {delay:.1f}s...")
-            time.sleep(delay)
+                        # Add Instagram URL
+                        if media.code:
+                            media_dict["ig_url"] = f"https://www.instagram.com/p/{media.code}"
 
-    except KeyboardInterrupt:
-        print(f"\nInterrupted. Returning {len(medias)} posts collected.")
-        return medias, next_cursor
+                        # Extract hashtags from caption
+                        if media.caption_text:
+                            media_dict["ig_hashtags"] = extract_hashtags(media.caption_text)
 
-    return medias, next_cursor
+                        self.medias.append(media_dict)
+                        new_count += 1
 
+                # Check for stale loop (no new posts)
+                if new_count == 0:
+                    self.stale_loop_count += 1
+                    if self.stale_loop_count >= max_stale_loops:
+                        print(f"No new posts in {self.stale_loop_count} loops, stopping")
+                        break
+                    print(f"No new posts, retrying ({self.stale_loop_count}/{max_stale_loops})")
+                    time.sleep(4)
+                else:
+                    self.stale_loop_count = 0
 
-def save_current_data(medias, user_info, next_cursor, target_username, data_file, metadata_file, status="interrupted"):
-    """Save current scraping progress"""
-    print(f"\nSaving data for @{target_username}...")
+                # Progress log
+                print(f"Fetched {len(chunk_medias)} posts, total: {len(self.medias)}/{max_posts}")
+                print(f"Next cursor: {self.next_cursor}" if self.next_cursor else "No more pages")
+                print("-" * 40)
 
-    if medias:
-        save_medias_to_file(medias=medias, file_path=data_file)
-        print(f"Saved {len(medias)} posts to: {data_file}")
+                if not self.next_cursor:
+                    print("Reached end of user's posts")
+                    break
 
-    if user_info:
-        metadata = {
-            "username": target_username,
-            "user_id": str(user_info.pk),
-            "user_info": user_info.model_dump() if hasattr(user_info, 'model_dump') else user_info,
-            "posts_count": len(medias) if medias else 0,
-            "next_cursor": next_cursor,
-            "scraping_date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "status": status
-        }
-        save_metadata_to_file(metadata=metadata, file_path=metadata_file)
-        print(f"Saved metadata to: {metadata_file}")
-        print(f"Resume cursor: {next_cursor}")
+                # Delay between chunks (configurable via DELAY_MIN/DELAY_MAX in .env)
+                delay = random.uniform(delay_min, delay_max)
+                print(f"Waiting {delay:.1f}s...")
+                time.sleep(delay)
+
+        except KeyboardInterrupt:
+            print(f"\nInterrupted. Returning {len(self.medias)} posts collected.")
+            return  # State preserved in instance
+
+    def save_progress(self, status="interrupted"):
+        """
+        Save current scraping state to disk.
+
+        Saves:
+        - Posts file: All accumulated medias (if any)
+        - Metadata file: User info, cursor, status
+
+        Args:
+            status: Scraping status ("completed", "challenge_required", "interrupted", etc.)
+        """
+        print(f"\nSaving data for @{self.target_username}...")
+
+        # Save posts file (only if medias exist)
+        if self.medias:
+            save_medias_to_file(medias=self.medias, file_path=self.data_file)
+            print(f"Saved {len(self.medias)} posts to: {self.data_file}")
+        else:
+            print("No medias to save (skipping posts file)")
+
+        # Save metadata file (always save if user_info available)
+        if self.user_info and self.metadata_file:
+            metadata = {
+                "username": self.target_username,
+                "user_id": str(self.user_info.pk),
+                "user_info": self.user_info.model_dump(),
+                "posts_count": len(self.medias),
+                "next_cursor": self.next_cursor,  # Always save cursor (may be None)
+                "scraping_date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "status": status
+            }
+            save_metadata_to_file(metadata=metadata, file_path=self.metadata_file)
+            print(f"Saved metadata to: {self.metadata_file}")
+            print(f"Resume cursor: {self.next_cursor or 'None (start)'}")
 
 
 try:
-    # Initialize variables to avoid NameError in exception handlers
-    medias = []
-    combined_medias = []
-    user_info = None
-    next_cursor = None
-    data_file = None
-    metadata_file = None
+    # Initialize scraper variable for exception handlers
+    scraper = None
 
     # Login
     insta_client = instagram_login(username, password, secret_key_2fa=secret_key_2fa, proxy_url=proxy_url)
@@ -242,34 +278,35 @@ try:
                 existing_medias = json.load(f)
             print(f"Loaded {len(existing_medias)} existing posts")
 
-            # Get user info
-            user_info = insta_client.user_info(user_id)
+            # Create scraper instance
+            scraper = InstagramScraper()
+            scraper.target_username = target_username
+            scraper.user_id = user_id
+            scraper.user_info = insta_client.user_info(user_id)
 
             # Generate new output files
             current_date = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
-            data_file = f"results/{target_username}_user_posts_{current_date}.json"
-            metadata_file = f"results/{target_username}_user_metadata_{current_date}.json"
+            scraper.data_file = f"results/{target_username}_user_posts_{current_date}.json"
+            scraper.metadata_file = f"results/{target_username}_user_metadata_{current_date}.json"
 
             # Continue scraping
-            new_medias, next_cursor = get_user_medias_paginated(
+            scraper.get_user_medias_paginated(
                 client=insta_client,
-                user_id=user_id,
                 max_posts=max_posts,
                 initial_cursor=resume_cursor
             )
 
             # Merge and dedupe
             existing_ids = {m.get("pk") for m in existing_medias}
-            unique_new = [m for m in new_medias if m.get("pk") not in existing_ids]
+            unique_new = [m for m in scraper.medias if m.get("pk") not in existing_ids]
             combined_medias = existing_medias + unique_new
 
-            print(f"\nNew posts: {len(new_medias)}, Unique: {len(unique_new)}")
+            print(f"\nNew posts: {len(scraper.medias)}, Unique: {len(unique_new)}")
             print(f"Total: {len(combined_medias)}")
 
-            save_current_data(
-                combined_medias, user_info, next_cursor, target_username,
-                data_file, metadata_file, status="completed"
-            )
+            # Save merged results
+            scraper.medias = combined_medias  # Update scraper with merged data
+            scraper.save_progress(status="completed")
 
             print(f"\nDone! Total {len(combined_medias)} posts from @{target_username}")
 
@@ -284,43 +321,42 @@ try:
         # === FRESH SCRAPE ===
         print(f"\n=== Scraping posts from @{target_username} ===\n")
 
+        # Create scraper instance BEFORE any risky operations
+        scraper = InstagramScraper()
+        scraper.target_username = target_username
+
         # Check if user exists and is public
         try:
-            user_id = insta_client.user_id_from_username(target_username)
-            user_info = insta_client.user_info(user_id)
+            scraper.user_id = insta_client.user_id_from_username(target_username)
+            scraper.user_info = insta_client.user_info(scraper.user_id)
 
-            if user_info.is_private:
+            if scraper.user_info.is_private:
                 print(f"Error: @{target_username} is a private account")
                 sys.exit(1)
 
-            print(f"User ID: {user_id}")
-            print(f"Followers: {user_info.follower_count}")
-            print(f"Posts: {user_info.media_count}")
+            print(f"User ID: {scraper.user_id}")
+            print(f"Followers: {scraper.user_info.follower_count}")
+            print(f"Posts: {scraper.user_info.media_count}")
             print("-" * 40)
 
         except UserNotFound:
             print(f"Error: User @{target_username} not found")
             sys.exit(1)
 
-        # Generate output files
+        # Generate output files BEFORE scraping
         current_date = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
-        data_file = f"results/{target_username}_user_posts_{current_date}.json"
-        metadata_file = f"results/{target_username}_user_metadata_{current_date}.json"
+        scraper.data_file = f"results/{target_username}_user_posts_{current_date}.json"
+        scraper.metadata_file = f"results/{target_username}_user_metadata_{current_date}.json"
 
-        # Scrape
-        medias, next_cursor = get_user_medias_paginated(
+        # Scrape (exception here = state preserved in scraper instance)
+        scraper.get_user_medias_paginated(
             client=insta_client,
-            user_id=user_id,
             max_posts=max_posts,
             initial_cursor=None
         )
 
-        save_current_data(
-            medias, user_info, next_cursor, target_username,
-            data_file, metadata_file, status="completed"
-        )
-
-        print(f"\nDone! Scraped {len(medias)} posts from @{target_username}")
+        scraper.save_progress(status="completed")
+        print(f"\nDone! Scraped {len(scraper.medias)} posts from @{target_username}")
 
 except ChallengeRequired:
     print("\n[CHALLENGE] Instagram requires verification!")
@@ -329,19 +365,21 @@ except ChallengeRequired:
     print("  2. Complete any verification prompts")
     print("  3. Wait 1-2 hours before retrying")
     print("  4. Reduce max_posts to 300 or lower")
-    if 'medias' in locals() or 'combined_medias' in locals():
-        data = combined_medias if 'combined_medias' in locals() else medias
-        if user_info and data_file:
-            save_current_data(data, user_info, next_cursor, target_username, data_file, metadata_file, status="challenge_required")
+
+    # Access scraper instance (state preserved)
+    if 'scraper' in locals() and scraper:
+        scraper.save_progress(status="challenge_required")
+
     sys.exit(1)
 
 except LoginRequired:
     print("\n[LOGIN] Session expired or invalid!")
     print("Try deleting session file and re-running")
-    if 'medias' in locals() or 'combined_medias' in locals():
-        data = combined_medias if 'combined_medias' in locals() else medias
-        if user_info and data_file:
-            save_current_data(data, user_info, next_cursor, target_username, data_file, metadata_file, status="login_required")
+
+    # Access scraper instance
+    if 'scraper' in locals() and scraper:
+        scraper.save_progress(status="login_required")
+
     sys.exit(1)
 
 except PrivateError:
@@ -350,16 +388,18 @@ except PrivateError:
 
 except KeyboardInterrupt:
     print("\n[INTERRUPTED] Saving progress...")
-    if 'medias' in locals() or 'combined_medias' in locals():
-        data = combined_medias if 'combined_medias' in locals() else medias
-        if user_info and data_file:
-            save_current_data(data, user_info, next_cursor, target_username, data_file, metadata_file, status="interrupted")
+
+    # Access scraper instance
+    if 'scraper' in locals() and scraper:
+        scraper.save_progress(status="interrupted")
+
     sys.exit(0)
 
 except Exception as e:
-    print(f"\n[ERROR] {type(e).__name__}")
-    if 'medias' in locals() or 'combined_medias' in locals():
-        data = combined_medias if 'combined_medias' in locals() else medias
-        if user_info and data_file:
-            save_current_data(data, user_info, next_cursor, target_username, data_file, metadata_file, status="error")
+    print(f"\n[ERROR] {type(e).__name__}: {str(e)}")
+
+    # Access scraper instance
+    if 'scraper' in locals() and scraper:
+        scraper.save_progress(status="error")
+
     sys.exit(1)

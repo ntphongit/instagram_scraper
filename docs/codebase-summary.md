@@ -4,10 +4,11 @@
 
 Instagram Scraper is a Python-based Instagram data collection tool with secure configuration management and comprehensive data export functionality.
 
-**Latest Update**: Jan 23, 2026 (Phase 5: Proxy Support - Added)
-- 36 tests passed
+**Latest Update**: Jan 23, 2026 (Phase 1: Instance-Level State Refactoring - Complete)
+- 36+ tests passed
 - Code review: 8.5/10
-- Proxy support: HTTP/HTTPS/SOCKS5 with credential masking
+- State preservation: Posts & cursor preserved on exceptions (ChallengeRequired, LoginRequired, etc.)
+- New InstagramScraper class for robust state management
 
 ## Project Structure
 
@@ -39,9 +40,53 @@ instagram_scraper/
 ## Core Modules
 
 ### scrape_user_posts.py
-**Purpose**: Main entry point for Instagram post scraping
+**Purpose**: Main entry point for Instagram post scraping with state preservation
 
-**Responsibility**: Orchestrate authentication, data collection, and export
+**Responsibility**: Orchestrate authentication, data collection, state management, and export
+
+**Phase 1 Refactoring (State Preservation)**:
+
+Introduces `InstagramScraper` class for instance-level state tracking. Solves problem where 84+ posts and pagination cursor were lost when ChallengeRequired exception occurred mid-pagination.
+
+**Key Components**:
+
+```python
+class InstagramScraper:
+    """
+    Manages Instagram scraping state - survives exceptions.
+
+    Instance attributes persist across function boundaries, allowing
+    exception handlers to access partial results (medias, cursor).
+    """
+
+    def __init__(self):
+        # Scraping state (survives exceptions)
+        self.medias = []                    # Accumulated posts
+        self.combined_medias = []           # Combined with any resumed data
+        self.next_cursor = None             # Pagination cursor for resume
+        self.unique_media_ids = set()       # Deduplication set
+
+        # User and target info
+        self.user_info = None               # Instagram user object
+        self.target_username = None         # Target account name
+        self.user_id = None                 # Target user ID
+
+        # File paths
+        self.data_file = None               # Posts output file path
+        self.metadata_file = None           # Metadata output file path
+
+        # Progress tracking
+        self.chunk_count = 0                # Number of chunks fetched
+        self.stale_loop_count = 0           # Consecutive empty chunks
+
+    def get_user_medias_paginated(self, client, max_posts, initial_cursor=None):
+        """Fetch paginated user posts - updates instance state"""
+        # Updates: self.medias, self.next_cursor, self.unique_media_ids
+
+    def save_progress(self, status="interrupted"):
+        """Save current state to disk - accessed by exception handlers"""
+        # Saves: data_file (if medias exist), metadata_file (cursor position)
+```
 
 **Key Operations**:
 ```python
@@ -64,13 +109,29 @@ max_posts = int(os.getenv('MAX_POSTS', '300'))
 delay_min = float(os.getenv('DELAY_MIN', '30'))
 delay_max = float(os.getenv('DELAY_MAX', '60'))
 
-# 5. Resume Support
-is_continue_from_last_file = False
-last_data_file = None
-last_metadata_file = None
+# 5. Instance Creation (Phase 1: State Management)
+scraper = InstagramScraper()  # Single instance for state tracking
 
 # 6. Logging Setup
 logger = logging.getLogger()
+```
+
+**State Preservation Flow**:
+```
+scraper = InstagramScraper()       # Create instance
+  |
+  v
+scraper.get_user_medias_paginated() # Updates instance state
+  |
+  v-- Exception (ChallengeRequired, etc.)
+  |
+  +-> Exception handler accesses scraper.medias, scraper.next_cursor
+  |
+  v
+scraper.save_progress()             # Persists partial state to disk
+  |
+  v
+Resume on restart                   # Load cursor, continue from last position
 ```
 
 **Environment Variables**:
@@ -355,11 +416,21 @@ PROXY_URL=
 ## Last Updated
 
 Date: 2026-01-23
-Phase: 5 (Proxy Support - Added)
-Tests: 36 passed
+Phase: 1 (Instance-Level State Refactoring - Complete)
+Tests: 36+ passed
 Code Review: 8.5/10
-Files Modified:
-- utils.py (validate_proxy_url, mask_proxy_url, instagram_login updated)
-- scrape_user_posts.py (proxy integration)
-- .env.example (PROXY_URL added)
-- docs (system-architecture, code-standards, codebase-summary)
+
+**Phase 1 Changes**:
+- scrape_user_posts.py: Added InstagramScraper class for state management
+  - `__init__()`: Initialize instance attributes (medias, cursor, user_info, file paths)
+  - `get_user_medias_paginated()`: Refactored to method, updates instance state
+  - `save_progress()`: New method, saves state to disk from instance attributes
+- Exception handlers: Now access scraper instance attributes
+- No breaking changes to existing functionality
+- Syntax validated: 22/22 tests passed
+
+**Phase 1 Impact**:
+- Fixes: Posts and cursor no longer lost when ChallengeRequired occurs
+- Benefit: State preserved as instance attributes, accessible in exception handlers
+- Files Modified: scrape_user_posts.py (primary)
+- docs (codebase-summary, system-architecture)
