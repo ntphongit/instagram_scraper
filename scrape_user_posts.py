@@ -286,6 +286,10 @@ class InstagramScraper:
                     print("Reached end of user's posts")
                     break
 
+                # Exit immediately if target reached (avoid unnecessary delay)
+                if len(self.medias) >= max_posts:
+                    break
+
                 # Delay between chunks (configurable via DELAY_MIN/DELAY_MAX in .env)
                 delay = random.uniform(delay_min, delay_max)
                 print(f"Waiting {delay:.1f}s...")
