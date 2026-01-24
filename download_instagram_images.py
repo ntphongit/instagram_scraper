@@ -10,7 +10,8 @@ from pathlib import Path
 
 is_download_images_from_dir = False      # Download images from directory OR file
 input_json_dir = "results"
-input_json_file = "results/solotourism_instagram_hashtag_2025-06-08-16-57-53.json"
+# input_json_file = "results/solotourism_instagram_hashtag_2025-06-08-16-57-53.json"
+input_json_file = "results/travelcoup_user_posts_2026-01-23-15-54-07.json"
 images_output_dir = "images"
 limit_of_images_to_download = None   # None for all images
 

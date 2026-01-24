@@ -10,10 +10,13 @@
 | Attribute | Value |
 |-----------|-------|
 | Priority | P1 |
-| Status | Pending |
+| Status | ✅ Complete |
 | Effort | 30 minutes |
+| Completed | 2026-01-23 |
 
 Update scrape_user_posts.py to load PROXY_URL and pass to instagram_login().
+
+**Completion Summary:** All integration tasks completed. Proxy validation function imported from utils, PROXY_URL environment variable loaded via os.getenv(), proxy validation applied with graceful degradation, startup logging with credential masking via mask_proxy_url(), and instagram_login() call updated with proxy_url parameter passing.
 
 ## Key Insights
 
@@ -134,19 +137,19 @@ insta_client = instagram_login(username, password,
 
 ## Todo List
 
-- [ ] Add `validate_proxy_url()` function after imports
-- [ ] Add proxy configuration section after delay config
-- [ ] Add startup log showing proxy status
-- [ ] Update `instagram_login()` call with proxy_url parameter
-- [ ] Test with PROXY_URL set and unset
+- [x] Add `validate_proxy_url()` function after imports
+- [x] Add proxy configuration section after delay config
+- [x] Add startup log showing proxy status
+- [x] Update `instagram_login()` call with proxy_url parameter
+- [x] Test with PROXY_URL set and unset
 
 ## Success Criteria
 
-- [ ] Scraper loads PROXY_URL from .env
-- [ ] Invalid proxy URL shows warning, continues without proxy
-- [ ] Valid proxy URL passed to instagram_login()
-- [ ] Startup log shows proxy status (masked)
-- [ ] Works without PROXY_URL configured
+- [x] Scraper loads PROXY_URL from .env
+- [x] Invalid proxy URL shows warning, continues without proxy
+- [x] Valid proxy URL passed to instagram_login()
+- [x] Startup log shows proxy status (masked)
+- [x] Works without PROXY_URL configured
 
 ## Risk Assessment
 

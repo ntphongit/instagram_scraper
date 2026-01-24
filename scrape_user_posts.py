@@ -47,9 +47,9 @@ try:
     if delay_min < 1:
         print(f"Warning: DELAY_MIN ({delay_min}) < 1, using 1")
         delay_min = 1
-    if delay_max > 300:
-        print(f"Warning: DELAY_MAX ({delay_max}) > 300, using 300")
-        delay_max = 300
+    if delay_max > 600:
+        print(f"Warning: DELAY_MAX ({delay_max}) > 600, using 600")
+        delay_max = 600
 
     # Order validation
     if delay_min > delay_max:
@@ -71,9 +71,9 @@ else:
 logger = logging.getLogger()
 
 # Resume configuration (Phase 3)
-is_continue_from_last_file = False
-# last_data_file = "results/flytradewind_user_posts_2026-01-23-20-25-03.json"
-# last_metadata_file = "results/flytradewind_user_metadata_2026-01-23-20-25-03.json"
+is_continue_from_last_file = True
+last_data_file = "results/flytradewind_user_posts_2026-01-24-11-38-01.json"
+last_metadata_file = "results/flytradewind_user_metadata_2026-01-24-11-38-01.json"
 
 
 class InstagramScraper:
