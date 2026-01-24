@@ -1,0 +1,52 @@
+{
+    "username": "travelcoup",
+    "user_id": "1163721453",
+    "user_info": {
+        "pk": "1163721453",
+        "username": "travelcoup",
+        "full_name": "TRAVELCOUP",
+        "is_private": false,
+        "profile_pic_url": "https://instagram.fsgn19-1.fna.fbcdn.net/v/t51.2885-19/461336237_6910035332453579_3031167582733659251_n.jpg?stp=dst-jpg_e0_s150x150_tt6&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLmRqYW5nby4xMDAwLmMyIn0&_nc_ht=instagram.fsgn19-1.fna.fbcdn.net&_nc_cat=111&_nc_oc=Q6cZ2QE5ryTcFRXARzKhjjUsDv1yLYT1Jjy9QrokeOVunz1OaQmjKHqT4X5QdUFLvEo_FPY&_nc_ohc=dO492pebG-kQ7kNvwHyaZKa&_nc_gid=uClzx46MwLxm6Gq9L8CiSA&edm=AKralEIBAAAA&ccb=7-5&ig_cache_key=GK1ufxvLVGD5o4wYAHPshE-b3hAqbkULAAAB1501500j-ccb7-5&oh=00_Afq6XHa6q9WFPkMs5dNty8iLpi3mL-NlZQZJw983Bc3Huw&oe=6979052D&_nc_sid=2fe71f",
+        "profile_pic_url_hd": "https://instagram.fsgn19-1.fna.fbcdn.net/v/t51.2885-19/461336237_6910035332453579_3031167582733659251_n.jpg?stp=dst-jpg_s640x640_tt6&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLmRqYW5nby4xMDAwLmMyIn0&_nc_ht=instagram.fsgn19-1.fna.fbcdn.net&_nc_cat=111&_nc_oc=Q6cZ2QE5ryTcFRXARzKhjjUsDv1yLYT1Jjy9QrokeOVunz1OaQmjKHqT4X5QdUFLvEo_FPY&_nc_ohc=dO492pebG-kQ7kNvwHyaZKa&_nc_gid=uClzx46MwLxm6Gq9L8CiSA&edm=AKralEIBAAAA&ccb=7-5&ig_cache_key=GK1ufxvLVGD5o4wYAHPshE-b3hAqbkULAAAB6406400j-ccb7-5&oh=00_AfrpMo7jfSBhFQbRMpWS3ZCwOW0Fvs9WnFRnM-omrhTGQg&oe=6979052D&_nc_sid=2fe71f",
+        "is_verified": true,
+        "media_count": 120,
+        "follower_count": 15816,
+        "following_count": 315,
+        "biography": "🛩️ Luxury on ground & in the skies \n🌎 No queues & pure experience \n🌴 Share your #travelcoup moments!\n📱 Book now 👇🏼",
+        "bio_links": [
+            {
+                "link_id": "17899788938610076",
+                "url": "http://www.travelcoup.com/",
+                "lynx_url": "https://l.instagram.com/?u=http%3A%2F%2Fwww.travelcoup.com%2F%3Futm_source%3Dig%26utm_medium%3Dsocial%26utm_content%3Dlink_in_bio%26fbclid%3DPAZXh0bgNhZW0CMTEAc3J0YwZhcHBfaWQPNTY3MDY3MzQzMzUyNDI3AAGn7E-Tx7pQVjvlo1r7_J_x94rwKJyNC03CVZ6g12LG9wzDvdLxM2FExIbYPS4_aem_52gRH-vc8Gi_k8is2uthqg&e=AT1IWCbRJQBDcRC-Q5aB76cA1DoWMLaF-SJ_hCOJVZwt7VfCv7K77aJDeOu10e-rTfb-mIs4gMrg4-vfX0G9DTui9Hk2ff4T3V6ENS9e5w",
+                "link_type": "external",
+                "title": "",
+                "is_pinned": false,
+                "open_external_url_with_in_app_browser": true
+            }
+        ],
+        "external_url": "http://www.travelcoup.com/",
+        "account_type": 2,
+        "is_business": true,
+        "broadcast_channel": [],
+        "public_email": "contact@travelcoup.com",
+        "contact_phone_number": "+41415625500",
+        "public_phone_country_code": "41",
+        "public_phone_number": "415625500",
+        "business_contact_method": "CALL",
+        "business_category_name": null,
+        "category_name": null,
+        "category": "Airline Company",
+        "address_street": "",
+        "city_id": "0",
+        "city_name": "",
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "zip": "",
+        "instagram_location_id": "641651282537620",
+        "interop_messaging_user_fbid": "102348834501851"
+    },
+    "posts_count": 119,
+    "next_cursor": "",
+    "scraping_date": "2026-01-23 15:59:53",
+    "status": "completed"
+}

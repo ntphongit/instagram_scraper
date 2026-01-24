@@ -47,9 +47,9 @@ try:
     if delay_min < 1:
         print(f"Warning: DELAY_MIN ({delay_min}) < 1, using 1")
         delay_min = 1
-    if delay_max > 600:
-        print(f"Warning: DELAY_MAX ({delay_max}) > 600, using 600")
-        delay_max = 600
+    if delay_max > 400:
+        print(f"Warning: DELAY_MAX ({delay_max}) > 400, using 400")
+        delay_max = 400
 
     # Order validation
     if delay_min > delay_max:

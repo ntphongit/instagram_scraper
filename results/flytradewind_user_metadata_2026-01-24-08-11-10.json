@@ -1,0 +1,52 @@
+{
+    "username": "flytradewind",
+    "user_id": "639419125",
+    "user_info": {
+        "pk": "639419125",
+        "username": "flytradewind",
+        "full_name": "Tradewind Aviation",
+        "is_private": false,
+        "profile_pic_url": "https://instagram.fsgn19-1.fna.fbcdn.net/v/t51.2885-19/210590750_3574443572655422_4525637819636275315_n.jpg?stp=dst-jpg_e0_s150x150_tt6&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLmRqYW5nby4zMjAuYzIifQ&_nc_ht=instagram.fsgn19-1.fna.fbcdn.net&_nc_cat=102&_nc_oc=Q6cZ2QGxFqZXTqfl7D5y7SnXXM9pLeaZYZZ8fACLcy7toQ7Oj74LuuKD_tQu_gdbzcIqylA&_nc_ohc=3WD7h7wa1s4Q7kNvwFwFnkN&_nc_gid=oAmxhVmGO-MZcNTsfFip4Q&edm=AKralEIBAAAA&ccb=7-5&ig_cache_key=GB5cjQw_9Wr-77IMAHNYfn2eS84_bkULAAAB1501500j-ccb7-5&oh=00_Afr0uoe2Uqo5d4vAFb9n8hV0AA67Gmf6qTXI43tjcfafJQ&oe=697A019E&_nc_sid=2fe71f",
+        "profile_pic_url_hd": "https://instagram.fsgn19-1.fna.fbcdn.net/v/t51.2885-19/210590750_3574443572655422_4525637819636275315_n.jpg?stp=dst-jpg_s320x320_tt6&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLmRqYW5nby4zMjAuYzIifQ&_nc_ht=instagram.fsgn19-1.fna.fbcdn.net&_nc_cat=102&_nc_oc=Q6cZ2QGxFqZXTqfl7D5y7SnXXM9pLeaZYZZ8fACLcy7toQ7Oj74LuuKD_tQu_gdbzcIqylA&_nc_ohc=3WD7h7wa1s4Q7kNvwFwFnkN&_nc_gid=oAmxhVmGO-MZcNTsfFip4Q&edm=AKralEIBAAAA&ccb=7-5&ig_cache_key=GB5cjQw_9Wr-77IMAHNYfn2eS84_bkULAAAB3203200j-ccb7-5&oh=00_Afot1O_O160RpIbULy_Fbe3yW4-cG5cj0m4o-is5hetVow&oe=697A019E&_nc_sid=2fe71f",
+        "is_verified": true,
+        "media_count": 981,
+        "follower_count": 24295,
+        "following_count": 852,
+        "biography": "25 years of personal air travel through the U.S. and Caribbean\n#flytradewind\nST BARTHS | NANTUCKET | MARTHA’S VINEYARD\nANGUILLA | BAHAMAS | BVI",
+        "bio_links": [
+            {
+                "link_id": "17922102806573627",
+                "url": "http://sprout.link/flytradewind/",
+                "lynx_url": "https://l.instagram.com/?u=http%3A%2F%2Fsprout.link%2Fflytradewind%2F%3Futm_source%3Dig%26utm_medium%3Dsocial%26utm_content%3Dlink_in_bio%26fbclid%3DPAZXh0bgNhZW0CMTEAc3J0YwZhcHBfaWQPNTY3MDY3MzQzMzUyNDI3AAGnowyLruKruywB8NiI8HyVdiPftlDhvMXSqPpXazejoX0qn0K_BCfHYrEWgrE_aem__2HKgygSYCXjki1uAh8nAA&e=AT3qTGa4_nzrcpnoXIPVF__Y2s2vJK4hwtAP9aDfiatC2LTahee6ryrYHwF27JkTALylyiw-LCId9TUgGUv_1qIvf17K6QOrc_xoFNM4mw",
+                "link_type": "external",
+                "title": "Book now:",
+                "is_pinned": false,
+                "open_external_url_with_in_app_browser": true
+            }
+        ],
+        "external_url": "http://sprout.link/flytradewind/",
+        "account_type": 2,
+        "is_business": true,
+        "broadcast_channel": [],
+        "public_email": "sales@flytradewind.com",
+        "contact_phone_number": "+12032673305",
+        "public_phone_country_code": "1",
+        "public_phone_number": "2032673305",
+        "business_contact_method": "CALL",
+        "business_category_name": null,
+        "category_name": null,
+        "category": "Travel Company",
+        "address_street": "",
+        "city_id": "0",
+        "city_name": "",
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "zip": "",
+        "instagram_location_id": "815232888",
+        "interop_messaging_user_fbid": "109002263828895"
+    },
+    "posts_count": 60,
+    "next_cursor": "3719493201032726125_639419125",
+    "scraping_date": "2026-01-24 08:27:06",
+    "status": "completed"
+}
