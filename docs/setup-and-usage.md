@@ -149,6 +149,70 @@ python scrape_user_posts.py
 python scrape_user_posts.py
 ```
 
+## State Preservation & Resume
+
+The scraper automatically preserves partial results when interrupted by Instagram challenges, errors, or manual interruption.
+
+### Automatic State Saving
+
+If scraping is interrupted due to:
+- `ChallengeRequired`: Instagram verification challenge
+- `LoginRequired`: Session expired
+- `KeyboardInterrupt`: Manual Ctrl+C
+- Other exceptions during scraping
+
+The scraper will:
+1. Save all accumulated posts to `results/{username}_user_posts_{timestamp}.json`
+2. Save metadata with `next_cursor` to `results/{username}_user_metadata_{timestamp}.json`
+3. Set `status` field to indicate interruption type
+
+### Resume from Saved State
+
+To continue scraping from where you left off:
+
+1. Locate the latest metadata file in `results/` directory
+2. Edit `scrape_user_posts.py` (around line 73):
+   ```python
+   is_continue_from_last_file = True
+   last_data_file = "results/{username}_user_posts_{timestamp}.json"
+   last_metadata_file = "results/{username}_user_metadata_{timestamp}.json"
+   ```
+3. Run the script again:
+   ```bash
+   python scrape_user_posts.py
+   ```
+
+The scraper will:
+- Load existing posts from saved file
+- Resume pagination from saved cursor
+- Fetch new posts and merge with existing
+- Remove duplicates automatically
+- Save combined results to new files
+
+### Metadata Status Values
+
+| Status | Meaning | Resume? |
+|--------|---------|---------|
+| `completed` | Normal completion | No (already complete) |
+| `challenge_required` | Instagram verification needed | Yes (after challenge resolved) |
+| `login_required` | Session expired | Yes (with fresh login) |
+| `interrupted` | Manual stop (Ctrl+C) | Yes |
+
+### Example Workflow
+
+```bash
+# First attempt (interrupted by ChallengeRequired)
+python scrape_user_posts.py
+# Output: Saved 84 posts with cursor to results/
+
+# Resolve challenge on Instagram app/web
+
+# Resume scraping
+# (Edit script with is_continue_from_last_file = True)
+python scrape_user_posts.py
+# Output: Loaded 84 existing posts, fetched 116 new, total 200 posts
+```
+
 ## Proxy Configuration (Optional)
 
 The scraper supports routing requests through a proxy server.

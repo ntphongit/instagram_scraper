@@ -20,7 +20,7 @@ scrape_user_posts.py (Main Entry Point)
     +-- Instance Creation (Phase 1)
     |   └── scraper = InstagramScraper()  # State management
     |
-    +-- Network Layer (Phase 5: Proxy Support)
+    +-- Network Layer (v2.0.2: Proxy Support)
     |   ├── HTTP/HTTPS/SOCKS5 proxy support
     |   ├── Credential masking for safe logging
     |   └── Backward compatible (direct connection default)
@@ -132,7 +132,7 @@ class InstagramScraper:
 - Authentication: INSTAGRAM_USERNAME, INSTAGRAM_PASSWORD, INSTAGRAM_2FA_SECRET
 - Targeting: TARGET_USERNAME, MAX_POSTS
 - Rate Limiting: DELAY_MIN, DELAY_MAX (configurable random delays)
-- Network: PROXY_URL (optional, Phase 5)
+- Network: PROXY_URL (optional, v2.0.2)
 
 **Security**:
 - Credentials never hardcoded
@@ -140,7 +140,7 @@ class InstagramScraper:
 - Proxy credentials masked in logs
 - Validation before use
 
-### 2. Authentication Service (Phase 5: Proxy Support)
+### 2. Authentication Service (v2.0.2: Proxy Support)
 **Responsibility**: Securely authenticate with Instagram API, optionally through proxy
 
 **Components**:
@@ -173,7 +173,7 @@ instagram_login(proxy_url)
 Authenticated Client
 ```
 
-**Proxy Support** (Phase 5):
+**Proxy Support** (v2.0.2):
 - Format: `http://[user:pass@]host:port` or `socks5://host:port`
 - Auto-prefixes bare `host:port` as `http://host:port`
 - Credentials masked in logs: `http://***@host:port`
@@ -365,7 +365,7 @@ Previously, local variables in get_user_medias_paginated() were destroyed on exc
 4. **Proxy Masking**: Credentials shown as `***` in logs
 5. **Deletion**: Clear from memory after use
 
-### Proxy Security (Phase 5)
+### Proxy Security (v2.0.2)
 1. **Credential Masking**: `http://user:pass@host:port` → `http://***@host:port` in logs
 2. **Validation**: Supports schemes: http, https, socks5
 3. **Optional**: Backward compatible, gracefully ignored if invalid

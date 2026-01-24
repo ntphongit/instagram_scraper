@@ -18,11 +18,12 @@ Instagram Scraper is a Python-based tool for collecting and analyzing Instagram 
 - **Hashtag Extraction**: Parse and extract hashtags from post captions
 - **2FA Support**: Support 2FA authentication for Instagram accounts
 
-#### Phase 2 (In Progress)
+#### Phase 2 (Complete)
 - **Paginated Data Fetching**: Cursor-based pagination for large result sets
 - **Session Persistence**: Save and resume scraping sessions
 - **Duplicate Detection**: Prevent reprocessing of already-fetched data
 - **Graceful Interruptions**: Save state on interruption for recovery
+- **State Preservation**: Instance-level state management preventing data loss on exceptions
 
 #### Phase 3 (Complete)
 - **Comprehensive Error Handling**: Handle 5 exception types (LoginRequired, ChallengeRequired, PrivateError, UserNotFound, ClientError)

@@ -78,46 +78,135 @@ is_continue_from_last_file = False
 
 class InstagramScraper:
     """
-    Manages Instagram scraping state - survives exceptions.
+    Manages Instagram scraping state with automatic preservation on interruption.
 
-    Instance attributes persist across function boundaries, allowing
-    exception handlers to access partial results (medias, cursor).
+    This class uses instance-level state tracking to preserve partial results
+    when exceptions occur (ChallengeRequired, LoginRequired, KeyboardInterrupt).
+    Instance attributes persist across function boundaries, allowing exception
+    handlers to access and save accumulated data.
+
+    State Preservation:
+        When any exception occurs during scraping, the exception handler can
+        access instance attributes (medias, next_cursor) to save partial results,
+        enabling resume capability from the last successful position.
+
+    Attributes:
+        medias (list): Accumulated media posts (dict format)
+        combined_medias (list): Merged posts from resume operations
+        next_cursor (str|None): Pagination cursor for next fetch (preserved on exception)
+        unique_media_ids (set): Set of fetched media PKs for deduplication
+        user_info (UserInfo): Target user's Instagram profile data
+        target_username (str): Username being scraped
+        user_id (str): Target user's Instagram ID
+        data_file (str): Output path for posts JSON
+        metadata_file (str): Output path for metadata JSON
+        chunk_count (int): Number of pagination chunks fetched
+        stale_loop_count (int): Counter for loops with no new posts
+
+    Example:
+        >>> scraper = InstagramScraper()
+        >>> scraper.target_username = "instagram"
+        >>> scraper.user_id = "12345"
+        >>> scraper.user_info = client.user_info(scraper.user_id)
+        >>> scraper.data_file = "results/instagram_posts.json"
+        >>> scraper.metadata_file = "results/instagram_metadata.json"
+        >>> try:
+        >>>     scraper.get_user_medias_paginated(client, max_posts=100)
+        >>>     scraper.save_progress(status="completed")
+        >>> except ChallengeRequired:
+        >>>     scraper.save_progress(status="challenge_required")  # State preserved
     """
 
     def __init__(self):
         # Scraping state (survives exceptions)
-        self.medias = []
-        self.combined_medias = []
-        self.next_cursor = None
-        self.unique_media_ids = set()
+        self.medias = []  # Accumulated posts from current scrape
+        self.combined_medias = []  # Merged posts when resuming
+        self.next_cursor = None  # Pagination cursor (preserved on exception)
+        self.unique_media_ids = set()  # For deduplication
 
         # User and target info
-        self.user_info = None
-        self.target_username = None
-        self.user_id = None
+        self.user_info = None  # Target user's profile data
+        self.target_username = None  # Username being scraped
+        self.user_id = None  # Target user's Instagram ID
 
-        # File paths
-        self.data_file = None
-        self.metadata_file = None
+        # File paths (set before scraping)
+        self.data_file = None  # Output path for posts JSON
+        self.metadata_file = None  # Output path for metadata JSON
 
         # Progress tracking
-        self.chunk_count = 0
-        self.stale_loop_count = 0
+        self.chunk_count = 0  # Number of chunks fetched
+        self.stale_loop_count = 0  # Loops with no new posts
 
 
     def get_user_medias_paginated(self, client, max_posts, initial_cursor=None):
         """
         Fetch user's media posts with pagination - updates instance state.
 
-        Args:
-            client: Instagram client
-            max_posts: Maximum posts to fetch
-            initial_cursor: Pagination cursor to resume from
+        Fetches posts in chunks (12-24 per request) until max_posts reached or
+        no more posts available. All state is stored in instance attributes,
+        making it accessible to exception handlers for preservation.
 
-        State Updates:
-            self.medias: Accumulated media dicts
-            self.next_cursor: Pagination cursor for next fetch
-            self.unique_media_ids: Set of fetched media PKs (deduplication)
+        Pagination Flow:
+            1. Fetch chunk using current cursor (or None for start)
+            2. Process chunk: deduplicate, enrich with URLs/hashtags
+            3. Update self.medias and self.next_cursor
+            4. Delay before next chunk (configurable via DELAY_MIN/DELAY_MAX)
+            5. Repeat until max_posts reached or no more posts
+
+        Rate Limiting:
+            - Automatic exponential backoff for 429 errors
+            - Max 3 retries per chunk with increasing delays (60s, 120s, 240s)
+            - Configurable inter-chunk delay (default: 30-60s random)
+
+        Exception Handling:
+            - ChallengeRequired: State preserved in instance, exception propagates
+            - ClientError (rate limit): Retry with backoff
+            - KeyboardInterrupt: State preserved, returns gracefully
+
+        Args:
+            client (Client): Authenticated Instagram API client
+            max_posts (int): Maximum number of posts to fetch
+            initial_cursor (str|None): Pagination cursor to resume from.
+                None starts from beginning. String value resumes from position.
+
+        Instance State Updates:
+            self.medias (list): Appends fetched media dicts
+            self.next_cursor (str|None): Updates after each chunk
+            self.unique_media_ids (set): Tracks PKs for deduplication
+            self.stale_loop_count (int): Increments if no new posts
+
+        Side Effects:
+            - Prints progress messages to stdout
+            - Makes network requests to Instagram API
+            - Introduces delays between chunks (DELAY_MIN to DELAY_MAX seconds)
+
+        Returns:
+            None. Results stored in instance attributes (self.medias, self.next_cursor).
+
+        Raises:
+            ChallengeRequired: Instagram verification challenge (state preserved)
+            ClientError: API errors (except rate limit which is retried)
+            KeyboardInterrupt: User interruption (caught, state preserved)
+
+        Example:
+            >>> scraper = InstagramScraper()
+            >>> scraper.user_id = "12345"
+            >>> scraper.get_user_medias_paginated(client, max_posts=100)
+            Fetched 24 posts, total: 24/100
+            Next cursor: QVFB...xyz
+            Waiting 45.3s...
+            >>> print(len(scraper.medias))  # 24 (or more)
+            >>> print(scraper.next_cursor)  # "QVFB...xyz"
+
+        Resume Example:
+            >>> # First scrape (interrupted)
+            >>> scraper.get_user_medias_paginated(client, 200)
+            # ... interrupted at 84 posts, cursor saved
+
+            >>> # Resume scrape
+            >>> cursor = "QVFB...xyz"  # Load from metadata file
+            >>> scraper.get_user_medias_paginated(client, 200, initial_cursor=cursor)
+            # Continues from position 84
         """
         self.next_cursor = initial_cursor
         self.medias = []  # Reset for fresh fetch
@@ -208,14 +297,56 @@ class InstagramScraper:
 
     def save_progress(self, status="interrupted"):
         """
-        Save current scraping state to disk.
+        Save current scraping state to disk for resume capability.
 
-        Saves:
-        - Posts file: All accumulated medias (if any)
-        - Metadata file: User info, cursor, status
+        This method is called in two scenarios:
+        1. Normal completion: status="completed", saves all results
+        2. Exception handling: status indicates interruption type,
+           preserves partial results and cursor for resume
+
+        File Outputs:
+            Posts file (if medias exist):
+                - Path: self.data_file
+                - Format: JSON array of media dicts
+                - Contains: All accumulated posts with metadata
+
+            Metadata file (if user_info exists):
+                - Path: self.metadata_file
+                - Format: JSON object
+                - Fields:
+                    * username: Target username
+                    * user_id: Target user ID
+                    * user_info: Full user profile data
+                    * posts_count: Number of posts in this file
+                    * next_cursor: Pagination cursor (for resume)
+                    * scraping_date: Timestamp of this operation
+                    * status: Completion/interruption status
+
+        Status Values:
+            - "completed": Normal completion, all requested posts fetched
+            - "challenge_required": Instagram verification challenge triggered
+            - "login_required": Session expired or login failed
+            - "interrupted": Manual stop (KeyboardInterrupt)
 
         Args:
-            status: Scraping status ("completed", "challenge_required", "interrupted", etc.)
+            status (str): Scraping status indicator. Defaults to "interrupted".
+
+        Side Effects:
+            - Creates/overwrites files at self.data_file and self.metadata_file
+            - Prints progress messages to stdout
+
+        Example:
+            >>> scraper.save_progress(status="challenge_required")
+            Saving data for @username...
+            Saved 84 posts to: results/username_user_posts_2026-01-23.json
+            Saved metadata to: results/username_user_metadata_2026-01-23.json
+            Resume cursor: QVFB...xyz
+
+        Notes:
+            - Posts file is skipped if medias list is empty
+            - Metadata file is always created if user_info exists
+            - Cursor may be None (reached end of posts) - this is normal
+            - Resume workflow: Load metadata, extract cursor, pass to next scrape
         """
         print(f"\nSaving data for @{self.target_username}...")
 

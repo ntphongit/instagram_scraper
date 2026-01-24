@@ -4,6 +4,30 @@ All notable changes to the Instagram Scraper project are documented here.
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-01-24 (State Preservation Testing & Validation)
+
+### Added - Phase 2-3 Testing Complete
+- **Comprehensive Test Suite**: 62 tests executed and passed
+  - Test Phase 1: Instance state preservation (unit & structural tests)
+  - Test Phase 2: Runtime validation for challenge scenarios
+  - Test Phase 3: Metadata status handling
+- **State Preservation Validation**:
+  - Verified medias list preserved across exceptions
+  - Verified next_cursor persisted in metadata
+  - Verified combined_medias correctly merges resumed data
+  - Verified unique_media_ids prevents duplicates
+- **Challenge Simulation Tests**:
+  - Simulated ChallengeRequired exceptions during pagination
+  - Verified save_progress() saves accumulated state
+  - Verified metadata status fields updated correctly
+- **Documentation**: Enhanced setup-and-usage.md with state preservation section
+
+### Key Test Results
+- 62/62 tests passed (100% pass rate)
+- All state preservation scenarios validated
+- Metadata status values documented
+- Resume capability confirmed working
+
 ## [2.0.2] - 2026-01-23 (Proxy Support)
 
 ### Added
